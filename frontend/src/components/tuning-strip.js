@@ -33,7 +33,7 @@ export function createTuningStrip(host, ctx) {
   const cv = root.querySelector("[data-ruler]"), stepTxt = root.querySelector("[data-step]"), coarseBtn = root.querySelector("[data-coarse]");
   let acc = 0, last = null, lastT = 0, vel = 0, raf = 0, down = false, W = 0, H = 0;
   // phones and tablets have no x10 switch (hidden by the CSS, as on Radio Remote): there the strip always moves by the tuning step
-  const stepHz = () => ctx.ui.step * (ctx.ui.coarse && !compactScreen() ? 10 : 1);
+  const stepHz = () => ctx.ui.step * (ctx.ui.coarse && !compactScreen() && !document.documentElement.dataset.remote ? 10 : 1);
 
   function size() {
     const dpr = window.devicePixelRatio || 1;

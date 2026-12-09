@@ -800,3 +800,23 @@ html[data-remote] .app[data-tab=settings][data-sub=amp] [data-pane=amp] { displa
 html[data-remote=tablet] .remote-vfot .vfob-ctl.dualctl .rxtxg { display: flex; gap: 4px; min-width: 0; padding: 0; border: 0; }
 html[data-remote=tablet] .remote-vfot .vfob-ctl.dualctl .rxtxg button.led { flex: 1 1 0; width: auto; min-width: 0 !important; padding-left: 8px !important; padding-right: 2px !important; }
 html[data-remote=tablet] .remote-vfot .vfob-ctl.dualctl .rxtxg button.led.selrx { flex: 1.6 1 0; }
+
+/* ---- FT991A computers (Jorge, 9 Dec 2026: "the same as tablets", "centered on page"): the tablet page as a block of landscape-tablet size,
+   centred across and down the window; the tab bar sits with the block. No Digital tab: the digital switch is at the top of the Radio
+   tab (see radio.js), with a Radio key to come back from a digital screen. ---- */
+html[data-desk] { --desk-w: 1180px; --desk-h: min(100dvh, 880px); --desk-pad: calc((100dvh - var(--desk-h)) / 2); }
+html[data-desk] .app { max-width: var(--desk-w); margin: var(--desk-pad) auto 0 !important; }
+html[data-desk] .tabs { left: 50%; right: auto; width: min(100vw, var(--desk-w)); box-sizing: border-box; transform: translateX(-50%); bottom: var(--desk-pad); }
+html[data-desk][data-remote] .layout { min-height: calc(var(--desk-pad) + var(--desk-h) - var(--layout-top, 75px) - 10px) !important; }
+html[data-desk][data-remote=tablet] .app[data-tab=radio] [data-pane=vfo] {
+  height: calc(var(--desk-pad) + var(--desk-h) - var(--layout-top, 87px) - var(--tabs-h, 56px) - var(--ptt-h, 90px) - var(--digsw-h, 0px) - 18px); min-height: 420px; }
+html[data-desk][data-remote] .app:is([data-tab=radio], [data-tab=digital]) [data-pane=digsw] { display: flex !important; }
+html:not([data-desk]) .digsw .deskonly { display: none !important; }
+/* the x10 switch of the dial strip: not on Radio Remote's remote page, so not on any screen here */
+html[data-remote] .strip-coarse { display: none !important; }
+/* the arc S-meter never shrinks to nothing, whatever height its panel gets */
+html[data-remote=tablet] .arcmeter canvas { min-width: min(100%, 180px); }
+/* computers: the frequency box and Band / Mode grow into the block's height, so there is no empty band under the dial strip */
+html[data-desk][data-remote=tablet] .app[data-tab=radio] [data-pane=vfo] { grid-template-rows: auto auto minmax(0, 1fr) auto !important; align-content: stretch !important; }
+html[data-desk][data-remote=tablet] .rt-side > .remote-bmf { align-self: stretch; }
+html[data-desk][data-remote=tablet] .rt-main > .strip { height: 84px; }

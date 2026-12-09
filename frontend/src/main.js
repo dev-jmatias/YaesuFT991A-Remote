@@ -24,7 +24,12 @@ function setDevice() {
     html.toggleAttribute("data-tablet", wideLayout);
     html.toggleAttribute("data-tabbed", true);
     html.dataset.remote = profile;
+    // computers (Jorge, 9 Dec 2026): the tablet page as a centred block of tablet size, with the digital screens on the Radio tab
+    const desk = profile === "tablet" && window.innerWidth >= REMOTE_MAX && matchMedia("(hover: hover) and (pointer: fine)").matches;     // a mouse: a tablet on its side keeps its Digital tab
+    const deskChanged = desk !== html.hasAttribute("data-desk");
+    html.toggleAttribute("data-desk", desk);
     if (changed && root.firstChild) dispatchEvent(new CustomEvent("rr-remote-layout"));
+    else if (deskChanged && root.firstChild) dispatchEvent(new CustomEvent("rr-desk"));
     return;
   }
   let forced = "";
@@ -52,6 +57,8 @@ function fitScreens() {
   const lay = document.getElementById("layout");
   if (lay) html.style.setProperty("--layout-top", `${Math.round(lay.getBoundingClientRect().top + window.scrollY)}px`);
   html.style.setProperty("--ptt-h", `${ptt && getComputedStyle(ptt).display !== "none" ? ptt.offsetHeight : 0}px`);
+  const dsw = document.querySelector("[data-pane=digsw]");                 // computers: the digital switch above the radio
+  html.style.setProperty("--digsw-h", `${dsw && getComputedStyle(dsw).display !== "none" ? dsw.offsetHeight + 8 : 0}px`);
 }
 // Every drop-down works like Radio Remote's (ddselect.js): a button, the list opening right under it as wide as the button, the chosen
 // entry outlined. A box is changed over the first time it is on screen; the <select> stays inside, hidden, and keeps doing the work.

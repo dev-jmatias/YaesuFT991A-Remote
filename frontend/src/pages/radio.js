@@ -43,6 +43,8 @@ const DIGITAL = { freedv: ["FreeDV", "freedvActive"], ftx: ["FT8/FT4", "ftxActiv
 // top) and Settings, which holds Filters, Audio & Levels and the top bar's buttons (Awake, Full, Help, Admin, Account, Sign out).
 // The radio's menu is on the wide page.
 
+const isDesk = () => document.documentElement.hasAttribute("data-desk");
+
 export function renderRadio(root, { onLogout, onAuthLost }) {
   const remote = !!document.documentElement.dataset.remote;
   const remoteWide = () => remote && document.documentElement.dataset.remote === "tablet";
@@ -507,9 +509,15 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
       });
       ui.tab = tab; ui.dig = dig;
       if (dig) pref.set("digital", dig);
+      // computers: no Digital tab. The digital switch sits at the top of the Radio tab; picking a screen shows it in the radio's place
+      // (the same as entering the Digital tab, with the same retune) and "Radio" in the switch, or the Radio tab, comes back.
+      const desk = isDesk();
       view.dataset.tab = tab; view.dataset.dig = dig;
-      nav.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x.dataset.t === tab || (tab === "digital" && x.dataset.t === `dig:${dig}`) || (remote && tab === "menu" && x.dataset.t === "settings")));
-      view.querySelectorAll(".digsw button, .digbar button").forEach((x) => x.classList.toggle("active", x.dataset.d === dig));
+      nav.querySelectorAll("button").forEach((x) => {
+        if (x.dataset.t === "digital") x.hidden = desk;
+        x.classList.toggle("active", x.dataset.t === tab || (tab === "digital" && x.dataset.t === `dig:${dig}`) || (remote && tab === "menu" && x.dataset.t === "settings") || (desk && tab === "digital" && x.dataset.t === "radio"));
+      });
+      view.querySelectorAll(".digsw button, .digbar button").forEach((x) => x.classList.toggle("active", x.dataset.d === (tab === "digital" ? dig : desk ? "" : dig)));
       for (const [id, key] of [["ftxgo", "ftx"], ["sstvgo", "sstv"], ["cwgo", "cw"], ["rttygo", "rtty"], ["js8go", "js8"]]) {                 // the desktop layout's buttons
         const b = $(id), on = tab === "digital" && dig === key;
         b.textContent = on ? "Back to radio" : DIGITAL[key][0]; b.classList.toggle("active", on);
@@ -524,6 +532,11 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     // the same switch twice: a thin row at the top of the Digital tab on phones, and in the radio bar (beside the radio's name) on tablets and computers; the stylesheet shows the right one
     const swButtons = () => screens.map((k) => { const b = el(`<button type="button" class="led" data-d="${k}">${DIGITAL[k][0]}</button>`); b.onclick = () => go("digital", k); return b; });
     sw?.append(...swButtons());
+    if (sw) {                                                           // computers: leave the digital screen, keep the radio
+      const off = el(`<button type="button" class="led deskonly" data-d="" title="Back to the radio">Radio</button>`);
+      off.onclick = () => go("radio");
+      sw.prepend(off);
+    }
     $("digbar").replaceChildren(...swButtons());
     $("digbar").hidden = !screens.length;
     for (const [id, key, ok] of [["ftxgo", "ftx", fxOk], ["sstvgo", "sstv", svOk], ["cwgo", "cw", cwOk], ["rttygo", "rtty", rtOk], ["js8go", "js8", j8Ok]]) {
@@ -532,6 +545,7 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     }
     $("menugo").hidden = !menuOk || remote;
     $("menugo").onclick = () => { go(ui.tab === "menu" ? "radio" : "menu"); $("menugo").textContent = ui.tab === "menu" ? "Back to radio" : "Menu"; };
+    ui.go = go;
     go(ui.tab, ui.dig);
 
     $("adm").hidden = S.user.role !== "admin";
@@ -556,6 +570,7 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
   }
   // phones and tablets: turning a phone or resizing past the tablet width rebuilds the page for the new size
   if (remote) addEventListener("rr-remote-layout", () => { if (S.caps && view.isConnected) build(); });
+  if (remote) addEventListener("rr-desk", () => { if (S.caps && view.isConnected && ui.go) ui.go(ui.tab, ui.dig); });     // across 1100 px: the same screens, only where the digital one is shown
 
   // --- chrome buttons
   $("logout").onclick = onLogout;
