@@ -80,7 +80,12 @@ HF_RM_NAMES = {"1": "smeter", "3": "comp", "4": "alc", "5": "po_raw", "6": "swr_
 AGC_CODES, AGC_NAMES = fc.AGC_CODES, fc.AGC_NAMES                                     # GT set P2 0..4; answer P3 0..6 (FTDX10 p.13)
 # Power meter (RM5 raw 0..255) -> watts, where the raw value is not a straight line. FT-710, from a real radio on a dummy load: the app's old straight line (raw/255 of 100 W) read 21 W at 10,
 # 38 at 20, 50 at 40, 58 at 50, 67 at 70, 71 at 80 and 79 at 100 W (read off the bar, so about +-3 W), i.e. raw about 53, 96, 127, 149, 170, 181 and 202 at those powers.
-PO_CURVES = {"ft710": [(0, 0.0), (53, 10.0), (96, 20.0), (127, 40.0), (149, 50.0), (170, 70.0), (181, 80.0), (202, 100.0)]}
+# Raw RM power reading (0..255) -> watts. ft710: measured here. ft991a (from Radio Remote, Dec 2026): Hamlib's table (rigs/yaesu/ft991.h,
+# "borrowed from FLRig") with the 50 W point moved: the real radio read 54 W on Hamlib's table at 50 W.
+PO_CURVES = {
+    "ft710": [(0, 0.0), (53, 10.0), (96, 20.0), (127, 40.0), (149, 50.0), (170, 70.0), (181, 80.0), (202, 100.0)],
+    "ft991a": [(0, 0.0), (10, 0.8), (50, 8.0), (100, 26.0), (150, 50.0), (200, 92.0), (250, 140.0)],
+}
 
 
 def po_watts(curve: list, raw: int, top: int) -> int:
@@ -89,8 +94,15 @@ def po_watts(curve: list, raw: int, top: int) -> int:
         return 0
     for (r0, w0), (r1, w1) in zip(curve, curve[1:]):
         if raw <= r1:
-            return int(round(w0 + (w1 - w0) * (raw - r0) / (r1 - r0)))
+            return int(min(top, round(w0 + (w1 - w0) * (raw - r0) / (r1 - r0))))
     return int(top)
+
+
+def calibrate_meters(model: str, fields: dict, top: int) -> dict:
+    """Add watts (rf_power_out) to a decoded RM answer for a radio with a table above whose own decoder does not (the FT-991A's)."""
+    if "po_raw" in fields and model in PO_CURVES and "rf_power_out" not in fields:
+        fields["rf_power_out"] = po_watts(PO_CURVES[model], fields["po_raw"], top)
+    return fields
 
 
 ATT_CHOICES = ["OFF", "6 dB", "12 dB", "18 dB"]                                         # RA P2 0..3 (FTDX10 p.19)

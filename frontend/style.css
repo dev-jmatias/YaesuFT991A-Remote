@@ -1222,31 +1222,16 @@ html[data-tabbed] .ftxgo { display: none !important; }
    every rule here sits under @media (max-width: 1099px), and the few elements added for it are hidden on wide screens.
    ====================================================================================================================================== */
 
-/* the analog arc S-meter replaces the segmented SIGNAL bar (meters.js draws only the one on screen) */
-.arcmeter { display: none; position: relative; }
-.arcmeter canvas { display: block; width: 100%; max-width: 190px; aspect-ratio: 178 / 112; margin: 0 auto; }
+/* the analog arc S-meter (tablets, meters.js draws it in place of the SIGNAL bar); remote.css sizes it */
+.arcmeter { position: relative; }
+.arcmeter canvas { display: block; width: 100%; max-width: 260px; aspect-ratio: 178 / 112; margin: 0 auto; }
 .arc-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@media (max-width: 1099px) {
-  .smeterhost .seg.big { display: none; }
-  .smeterhost .arcmeter { display: block; }
-}
-@media (min-width: 700px) and (max-width: 1099px) { .arcmeter canvas { max-width: 260px; } }
 
 /* Filters & DSP: every row starts with a boxed label like the on/off buttons beside it (controls.js puts both labels in; one shows) */
 .filters button.lbl { display: none; }
 @media (max-width: 1099px) {
   .filters .crow .alabel { display: none; }
   .filters .crow button.lbl { display: inline-flex; align-items: center; width: 100%; justify-content: flex-start; cursor: default; pointer-events: none; }
-}
-
-/* FT-991A A/B key (swaps VFO A and B, like the radio's key): text green; A/B, Split and Quick split the same width.
-   A→B, B→A and A↔B are hidden on these screens (A/B does the swap); wide screens keep them and do not show A/B. */
-.vfob-ctl > button.txab { display: none; }
-@media (max-width: 1099px) {
-  .vfob-ctl:has(> button.txab) > button[data-op=a_to_b], .vfob-ctl:has(> button.txab) > button[data-op=b_to_a],
-  .vfob-ctl:has(> button.txab) > button[data-op=swap]:not(.txab) { display: none; }
-  .vfob-ctl > button.txab { display: inline-flex; align-items: center; justify-content: center; color: var(--green); font-weight: 700; }
-  .vfob-ctl > button.txab, .vfob-ctl:has(> button.txab) > button[data-split], .vfob-ctl:has(> button.txab) > button[data-op=quick_split] { flex: 0 1 auto; min-width: 76px; white-space: nowrap; }
 }
 
 /* no x10 switch on the dial strip: there it always moves by the tuning step (Jorge, 6 Dec 2026; tuning-strip.js ignores x10 here) */
@@ -1274,3 +1259,16 @@ html[data-tabbed] .ftxgo { display: none !important; }
   .card2 > h3 { font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; }
   .sheetbody p { margin: 4px 0; }
 }
+
+/* Carried over from Radio Remote's style.css for the phones and tablets page (remote.css): the frequency wrapper (no box of its own on
+   wide screens), the power switch in the radio's top line, the Filters & DSP window and the filter buttons that do nothing in this mode */
+.fwrap { display: contents; }
+.radiobar button.aud.pwr.on { color: #000; border-color: var(--green); }
+.offtag { display: none; }
+.fmodal { position: fixed; inset: 0; z-index: 900; display: flex; align-items: flex-start; justify-content: center; padding: 10px; background: rgba(3, 6, 12, .6); }
+.fmodal-c { width: min(560px, 100%); max-height: calc(100vh - 20px); overflow: auto; background: var(--panel, #0d1424); border: 1px solid var(--line2); border-radius: 8px; padding: 8px 12px 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, .6); }
+.fmodal-c > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.fmodal-c > header h2 { margin: 0; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.fmodal .fclose { min-height: 28px; width: 32px; padding: 0; font-size: 1.2rem; line-height: 1; }
+.fbar .fb.na { opacity: .42; box-shadow: none !important; }
+.fbar .fb.na .fbv { color: var(--dim) !important; }

@@ -1,3 +1,4 @@
+import { ddSelect } from "./ddselect.js";
 import { api } from "../api.js";
 import { pct } from "../meter-cal.js";
 import { el, pref, qrzUrl } from "../util.js";
@@ -43,8 +44,6 @@ export function createFreeDV(host, ctx) {
     <p class="dim fdv-note" id="fdv-note" hidden></p>
     <p class="fdv-widthwarn" id="fdv-alcwarn" hidden>The radio's <b>ALC</b> is above its mark while you transmit: the radio is compressing the FreeDV signal, and a compressed RADE signal cannot be decoded at the other station. Lower the <b>Transmit level of the modem tones</b> (or the radio's power) until the ALC just touches.</p>
     <p class="fdv-widthwarn" id="fdv-widthwarn" hidden><span id="fdv-widthtext"></span> <button type="button" id="fdv-widen" class="active">Widen</button></p>
-    <label class="chk fdv-autow" id="fdv-autow-row" hidden title="RADE V1 occupies about 750 to 2250 Hz of the audio. A radio in a narrow filter (a DATA mode starts at 500 Hz on an FT-991A) can never decode it. With this on, a too-narrow filter is opened to about 2000 Hz (DATA modes) or 2400 Hz (USB/LSB) when FreeDV is switched on or the mode changes.">
-      <input type="checkbox" id="fdv-autow"> Open the radio's filter automatically (RADE V1 needs about 1500 Hz of audio)</label>
     <div class="row fdv-rade" id="fdv-rade-row" hidden>
       <button type="button" id="fdv-rade-install" class="active" hidden>Install RADE</button>
       <span class="dim" id="fdv-rade-msg"></span>
@@ -61,6 +60,8 @@ export function createFreeDV(host, ctx) {
       <p class="dim fdv-note" id="fdv-test-note" hidden>Use a dummy load or a free frequency. Hold the PTT button and raise the level above until the radio's <b>ALC</b> just starts to move,
         then lower it a step: more is not better, an overdriven signal is distorted. The <b>power (PO)</b> should then be close to the radio's set power (the tone reads about 2 dB higher than the voice signal).
         The tone stops by itself after 15 seconds. Untick this when you are done.</p></div>
+    <label class="chk fdv-autow" id="fdv-autow-row" hidden title="RADE V1 needs about 1500 Hz of audio (750 to 2250 Hz). A radio in a narrow filter (a DATA mode starts at 500 Hz on an FT-991A) can never decode it. With this on, a too-narrow filter is opened to about 2000 Hz (DATA modes) or 2400 Hz (USB/LSB) when FreeDV is switched on or the mode changes.">
+      <input type="checkbox" id="fdv-autow"> Open the radio's filter automatically</label>
     <details class="fdv-edit" id="fdv-repset" hidden><summary>FreeDV Reporter settings</summary>
       <p class="dim">Announce this station on <b>qso.freedv.org</b> while FreeDV is on (callsign, grid square, frequency, mode, whether you are transmitting) and list who else is on the air.
         Off by default. <b>Your callsign and grid square are shown publicly on that site.</b> The Pi connects only while FreeDV is switched on.</p>
@@ -86,10 +87,39 @@ export function createFreeDV(host, ctx) {
   </div>`);
   host.append(root);
   const $ = (id) => root.querySelector("#" + id);
+  // the two-radio screen keeps this screen short: Install / Reinstall RADE beside "Switch FreeDV on" (on the right), and some
+  // status lines left out (see below)
+  const embed = document.documentElement.hasAttribute("data-embed");
+  // the remote page on a phone (remote.html) is kept short the same way
+  const phone = document.documentElement.hasAttribute("data-remote");      // the remote page, phones and (r20) tablets: the compact FreeDV
+  const compact = embed || phone;
+  if (compact) root.querySelector(".fdv-ctl").append($("fdv-rade-install"));
+  else {                                                                 // wide screens: the automatic-filter switch where it was, with its longer text
+    const aw = $("fdv-autow-row");
+    $("fdv-widthwarn").after(aw);
+    aw.lastChild.textContent = " Open the radio's filter automatically (RADE V1 needs about 1500 Hz of audio)";
+  }
   const modeSel = $("fdv-mode");
   const rmodeSel = $("fdv-rmode");
-  rmodeSel.innerHTML = `<option value="">Automatic (LSB / USB by band)</option>` + RMODES.map((m) => `<option value="${m}">${m}</option>`).join("");
+  rmodeSel.innerHTML = `<option value="" data-short="Automatic">Automatic (LSB / USB by band)</option>` + RMODES.map((m) => `<option value="${m}">${m}</option>`).join("");
   rmodeSel.value = chosen();
+  // the remote page on a phone: both lists as buttons with their title on top, the list opening under the button (as Band and Mode)
+  const dds = [];
+  if (phone) for (const [x, t] of [[modeSel, "FreeDV mode"], [rmodeSel, "Radio mode"]]) {
+    const lab = x.parentElement, d = ddSelect(x, t, signal);
+    d.el.classList.add("fdv-mode");
+    if (lab.title) d.el.title = lab.title;
+    lab.replaceWith(d.el);
+    dds.push(d);
+  }
+  // r32, the remote page on a tablet: Switch on/off, FreeDV mode, Radio mode and Install / Reinstall RADE on one row of equal boxes, each
+  // with a small title on top like the two lists
+  if (document.documentElement.getAttribute("data-remote") === "tablet") {
+    const ctl = root.querySelector(".fdv-ctl");
+    const cell = (b, t) => { const c = document.createElement("div"); c.className = "fdv-cell"; const l = document.createElement("span"); l.className = "blabel"; l.textContent = t; b.before(c); c.append(l, b); return c; };
+    const onC = cell($("fdv-onoff"), "FreeDV"), radeC = cell($("fdv-rade-install"), "RADE");
+    ctl.prepend(onC); ctl.append(radeC);                                     // on/off, the two lists, RADE
+  }
   rmodeSel.onchange = async () => {
     pref.set("freedvRadioMode", rmodeSel.value);
     paintChannels();                                                         // the channel buttons' tooltips name the radio mode
@@ -108,7 +138,8 @@ export function createFreeDV(host, ctx) {
     if (info.rade_installable) {
       b.hidden = false;
       b.textContent = have ? "Reinstall RADE" : "Install RADE";
-      msg.textContent = have ? `RADE is installed (${info.rade_path || "system library"}).${info.tx_bpf === false ? " It is an older build: its V1 transmit signal is not band-limited (about 7 % of the power falls outside the signal's band, and the other station may see it wider than it should be). Reinstall RADE for the filtered signal." : ""}${info.text === false ? " It is an older build: it cannot send your callsign in the end-of-over frame or read other stations'. Reinstall RADE to get that." : ""}`
+      msg.textContent = have && compact ? `${info.tx_bpf === false || info.text === false ? "Older RADE build: reinstall it for the filtered signal and the callsign in the end-of-over frame." : ""}`
+        : have ? `RADE is installed (${info.rade_path || "system library"}).${info.tx_bpf === false ? " It is an older build: its V1 transmit signal is not band-limited (about 7 % of the power falls outside the signal's band, and the other station may see it wider than it should be). Reinstall RADE for the filtered signal." : ""}${info.text === false ? " It is an older build: it cannot send your callsign in the end-of-over frame or read other stations'. Reinstall RADE to get that." : ""}`
         : "RADE is not installed. The button downloads the library (about 22 MB) from the project's release page and starts using it at once.";
     } else {
       b.hidden = true;
@@ -229,6 +260,8 @@ export function createFreeDV(host, ctx) {
   // ---- FreeDV Reporter: who is on the air (and the settings for the announcement, administrators only)
   let rep = null, repTimer = 0;
   const tuneTo = async (st) => {
+    // on the two-radio screen the log entry is filled too (callsign, frequency, mode FreeDV)
+    if (embed) { try { window.parent.postMessage({ t: "rr-logfill", call: st.callsign, mhz: st.freq / 1e6, mode: "FREEDV" }, "*"); } catch { /* not framed */ } }
     await send("set_mode", { mode: radioModeFor(st.freq) });
     await send("set_frequency", { hz: st.freq });
     await send("freedv", { on: true, mode: st.mode });
@@ -241,6 +274,7 @@ export function createFreeDV(host, ctx) {
     const mine = rep.role === "report" || rep.role === "report_wo";
     line.textContent = !rep.enabled ? "FreeDV Reporter is off. An administrator can switch it on in the settings below."
       : !S.state.freedv_on ? "FreeDV Reporter is on and connects when FreeDV is switched on."
+      : rep.connected && compact ? ""
       : rep.connected ? `Connected to qso.freedv.org${mine ? " as an announced station" : " (viewing only)"}. ${rep.total} stations listed${rep.near ? `, ${rep.near} within 5 kHz of your frequency` : ""}.`
       : rep.error ? `Cannot reach FreeDV Reporter: ${rep.error}` : "Connecting to FreeDV Reporter…";
     if (rep.needs_callsign) line.textContent += " To be listed yourself, set a callsign and grid square in the settings.";
@@ -314,9 +348,15 @@ export function createFreeDV(host, ctx) {
   function tuneText() {
     const s = S.state, au = ctx.audio?.(), streaming = !!au && (au.hear || au.mic), off = Math.round(+s.freedv_offset || 0);
     const parts = [];
-    if (!s.freedv_on) return "Switch FreeDV on to see the received audio and to let the Pi find the tuning for you.";
-    if (!streaming) return "Tap the speaker icon (Listen): the Pi only analyses the audio while someone is listening.";
+    if (!s.freedv_on) return phone ? "Switch FreeDV on to see the signal and find the tuning." : "Switch FreeDV on to see the received audio and to let the Pi find the tuning for you.";
+    if (!streaming) return compact ? "" : "Tap the speaker icon (Listen): the Pi only analyses the audio while someone is listening.";
     const lv = s.freedv_level;
+    if (phone) {                                                     // the remote page on a phone: one short line, rounded so it does not flicker
+      const lvTxt = s.freedv_clip ? "Audio too loud (clips)" : lv != null && lv < -55 ? "Audio too low" : "";
+      const tune = s.freedv_afc === "locked" ? (Math.abs(off) >= 10 ? `Locked, ${off > 0 ? "+" : "−"}${Math.round(Math.abs(off) / 10) * 10} Hz corrected` : "Locked")
+        : s.freedv_afc === "searching" ? "Searching ±450 Hz" : "";
+      return [tune, lvTxt].filter(Boolean).join(" · ");
+    }
     if (s.freedv_clip) parts.push("Audio level: TOO LOUD, it clips. Lower the radio's USB output level (menu 107) or the receive gain.");
     else if (lv != null && lv < -55) parts.push(`Audio level: very low (${lv} dBFS). Raise the radio's USB output level (menu 107) or the receive gain.`);
     else if (lv != null) parts.push(`Audio level: ${lv} dBFS (fine).`);
@@ -331,11 +371,13 @@ export function createFreeDV(host, ctx) {
   function paintTune() {
     const on = !!S.state.freedv_on;
     $("fdv-tune").classList.toggle("off", !on);
-    $("fdv-tunetext").textContent = tuneText();
+    const tt = tuneText();
+    if ($("fdv-tunetext").textContent !== tt) $("fdv-tunetext").textContent = tt;          // only on a change (no flicker)
     $("fdv-centre").hidden = !(on && S.state.freedv_afc === "locked" && Math.abs(+S.state.freedv_offset || 0) >= 30);
     drawSpectrum();
   }
 
+  let lastHeard = "";
   function update() {
     const s = S.state, onNow = on(), locked = s.freedv_sync === 1;
     if (onNow) used = true;
@@ -346,13 +388,24 @@ export function createFreeDV(host, ctx) {
     if (document.activeElement !== rmodeSel) rmodeSel.value = chosen();
     rmodeSel.disabled = S.user.role === "viewer";
     rmodeSel.parentElement.hidden = !RMODES.length;
+    dds.forEach((d) => d.sync());
     $("fdv-dot").className = "dot " + (!onNow ? "" : locked ? "ok" : "warn");
     const heard = onNow && s.freedv_heard ? s.freedv_heard : "";                  // the callsign in the end-of-over frame of the last over (RADE V1)
     $("fdv-heard").hidden = !heard;
-    if (heard) $("fdv-heard").innerHTML = `Last heard: ${callLink(heard)}` + (s.freedv_heard_snr != null ? `, SNR ${s.freedv_heard_snr > 0 ? "+" : ""}${(+s.freedv_heard_snr).toFixed(1)} dB` : "") + (s.freedv_heard_at ? ` (${new Date(s.freedv_heard_at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})` : "")
-      + (s.freedv_heard_report === "sent" ? " · reported to FreeDV Reporter" : s.freedv_heard_report ? ` · not reported: ${esc(s.freedv_heard_report)}` : "");
+    if (heard) {
+      const at = s.freedv_heard_at ? ` (${new Date(s.freedv_heard_at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})` : "";
+      const snrH = s.freedv_heard_snr != null ? `${s.freedv_heard_snr > 0 ? "+" : ""}${(+s.freedv_heard_snr).toFixed(phone ? 0 : 1)} dB` : "";
+      const h = phone ? `Heard ${callLink(heard)}${snrH ? ` · ${snrH}` : ""}${at}`           // a phone: the call, its SNR and the time only
+        : `Last heard: ${callLink(heard)}` + (snrH ? `, SNR ${snrH}` : "") + at
+          + (s.freedv_heard_report === "sent" ? " · reported to FreeDV Reporter" : s.freedv_heard_report ? ` · not reported: ${esc(s.freedv_heard_report)}` : "");
+      if (h !== lastHeard) { lastHeard = h; $("fdv-heard").innerHTML = h; }
+    }
     const au = ctx.audio?.(), streaming = !!au && (au.hear || au.mic);          // the Pi only decodes while someone is listening
-    $("fdv-text").textContent = !onNow ? "FreeDV is off"
+    const snr = phone ? Math.round(+s.freedv_snr || 0).toFixed(0) : (+s.freedv_snr || 0).toFixed(1);     // whole dB on a phone: steadier
+    const st = phone && onNow && streaming && modeOk(s.mode) ? (locked ? `${modeName(s.freedv_mode)} locked · SNR ${snr} dB` : `${modeName(s.freedv_mode)} listening, no signal yet`)
+      : phone && onNow && !streaming ? `${modeName(s.freedv_mode)} on · tap the speaker to hear` : null;
+    if (st !== null) { if ($("fdv-text").textContent !== st) $("fdv-text").textContent = st; }
+    else $("fdv-text").textContent = !onNow ? "FreeDV is off"
       : !streaming ? `FreeDV ${modeName(s.freedv_mode)} is on. Tap the speaker icon (Listen) to hear and decode.`
       : !modeOk(s.mode) ? `FreeDV ${modeName(s.freedv_mode)} is on, but the radio is in ${s.mode}: use ${chosen() || "USB (LSB below 10 MHz)"}`
       : locked ? `FreeDV ${modeName(s.freedv_mode)} locked on a signal (SNR ${(+s.freedv_snr || 0).toFixed(1)} dB)` : `FreeDV ${modeName(s.freedv_mode)} listening, no signal locked yet`;

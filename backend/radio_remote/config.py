@@ -231,7 +231,11 @@ def validate(cfg: dict) -> dict:
 
 
 # Radios whose ALC meter does not use the FT-991A's full scale of 160 (what the config default is). Applies only when the file does not set it.
-ALC_FULL_BY_MODEL = {"ftdx10": 48, "ft710": 240}              # real FTDX10: a normal SSB voice sat just under the 50 % mark of the radio's ALC zone; real FT-710: voice into the radio's mic read raw ALC 110-130 with the radio's bar at the middle
+# Old model defaults: a settings save writes the whole config, so the file can hold a model's previous default as if the user had chosen it.
+# Read as "not chosen" so a corrected default still applies. FT-991A (from Radio Remote, Dec 2026): the real radio on a dummy load read raw ALC
+# peak 80 while its own ALC meter read 57 %, so its full scale is about 140; 160 (the old general default) and 255 count as not chosen.
+ALC_FULL_STALE = {"ft991a": (160, 255)}
+ALC_FULL_BY_MODEL = {"ft991a": 140, "ftdx10": 48, "ft710": 240}              # real FTDX10: a normal SSB voice sat just under the 50 % mark of the radio's ALC zone; real FT-710: voice into the radio's mic read raw ALC 110-130 with the radio's bar at the middle
 
 
 def load(path: str | os.PathLike | None) -> dict:
@@ -240,8 +244,10 @@ def load(path: str | os.PathLike | None) -> dict:
         with open(path, "rb") as f:
             user = tomllib.load(f)
         cfg = _merge(cfg, user)
-        if "meter_alc_full" not in user.get("ui", {}):
-            cfg["ui"]["meter_alc_full"] = ALC_FULL_BY_MODEL.get(cfg["radio"].get("model"), cfg["ui"]["meter_alc_full"])
+        model = cfg["radio"].get("model")
+        saved = user.get("ui", {}).get("meter_alc_full")
+        if saved is None or saved in ALC_FULL_STALE.get(model, ()):     # never set, or an old model default that a settings save wrote into the file
+            cfg["ui"]["meter_alc_full"] = ALC_FULL_BY_MODEL.get(model, cfg["ui"]["meter_alc_full"])
     return validate(cfg)
 
 
@@ -273,7 +279,11 @@ def save(cfg: dict, path: str | os.PathLike) -> None:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(p.suffix + ".tmp")
-    tmp.write_text(dumps(cfg), encoding="utf-8")
+    out = cfg
+    if cfg.get("ui", {}).get("meter_alc_full") == ALC_FULL_BY_MODEL.get(cfg.get("radio", {}).get("model")):
+        out = copy.deepcopy(cfg)                   # the model's own default is not written, so a later correction of it still applies
+        del out["ui"]["meter_alc_full"]
+    tmp.write_text(dumps(out), encoding="utf-8")
     if p.exists():
         p.replace(p.with_suffix(p.suffix + ".bak"))
     tmp.replace(p)

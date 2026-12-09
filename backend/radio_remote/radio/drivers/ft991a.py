@@ -16,7 +16,7 @@ from ..bands import band_for
 from ..base import Capabilities, RadioDriver, RadioError
 from ..cat import frame
 from ..cat import ft991a_controls as fc
-from ..cat.proto import proto_for
+from ..cat.proto import calibrate_meters, proto_for
 from ..cat.client import (PRIO_METER, PRIO_POLL, PRIO_PTT, PRIO_USER, CatClient, CatError, CatRejected,
                           CatTimeout)
 from ..cat.transport import SerialTransport, Transport, scan_ports
@@ -301,6 +301,8 @@ class YaesuCatDriver(RadioDriver):
         # BENCH-FOUND on a friend's FT-991A: in memory mode its IF answer carries the channel number but still the VFO's frequency (MC009 and MC001 both answered
         # 14.236000), so the page kept showing the VFO frequency. While the radio is in memory mode and only repeats the VFO frequency we last saw, the stored
         # frequency and mode of that channel (read from the radio's own memory list) are shown instead. A frequency that differs from the VFO's is trusted as before.
+        if f.startswith("RM"):                                                  # the FT-991A's power meter in watts (proto.PO_CURVES)
+            fields = calibrate_meters(self.MODEL, fields, getattr(getattr(self.proto, "m", None), "power_max", 100))
         if self.caps.has("vfo_select"):
             fields = self._present_vfos(f, fields)
         mic_keys = fields.keys() & {"mic_ssb", "mic_am", "mic_fm", "mic_data"}

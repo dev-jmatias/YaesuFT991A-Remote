@@ -33,3 +33,6 @@ export const COMPACT_MQ = "(max-width: 1099px)";
 const compactMq = typeof matchMedia === "function" ? matchMedia(COMPACT_MQ) : null;
 export const compactScreen = () => !!compactMq?.matches;
 export const onCompactChange = (fn) => compactMq?.addEventListener?.("change", fn);
+// The phones-and-tablets page (from Radio Remote's remote page): main.js sets <html data-remote="phone"> or "tablet" below 1100 px.
+// Tablets get the station look of Radio Remote: the analog arc S-meter and the strip of filter buttons under the display.
+export const qthLook = () => document.documentElement.dataset.remote === "tablet";

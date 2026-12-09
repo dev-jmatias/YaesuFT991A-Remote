@@ -1,4 +1,5 @@
-import { el } from "../util.js";
+import { el, qthLook } from "../util.js";
+import { createFilterBar } from "./filter-bar.js";
 import { createFreqDisplay } from "./freq-display.js";
 import { createSMeter, createTxMeters } from "./meters.js";
 import { getLights } from "../prefs.js";
@@ -23,8 +24,8 @@ export function createVfoPanels(host, ctx) {
           <button class="aud" data-aud="listen" aria-pressed="false">${ICON_SPK}</button>
           <button class="aud" data-aud="mic" aria-pressed="false">${ICON_MIC}</button>
         </span></header>
-      <div class="freqrow"><div class="freqhost" data-fa></div><span class="vl vl2" aria-hidden="true">${LA}</span></div>
-      <div class="vmode"><span id="mode">-</span><span class="vband" id="band">-</span><span class="vbadge fdvb" data-fdv hidden></span><span class="vbadge memb" data-memb hidden></span></div>
+      <div class="fwrap"><div class="freqrow"><div class="freqhost" data-fa></div><span class="vl vl2" aria-hidden="true">${LA}</span></div>
+      <div class="vmode"><span id="mode">-</span><span class="vband" id="band">-</span><span class="vbadge fdvb" data-fdv hidden></span><span class="vbadge memb" data-memb hidden></span></div></div>
       <div class="smeterhost" data-sm></div>
     </section>
     <div class="txmhost" data-txm></div>
@@ -41,6 +42,12 @@ export function createVfoPanels(host, ctx) {
     createTxMeters(root.querySelector("[data-txm]"), ctx),            // power / SWR / ALC / COMP right under the signal meter
   ];
   if (hasB) parts.push(createFreqDisplay(root.querySelector("[data-fb]"), ctx, { vfo: "B" }));
+  // tablets (as Radio Remote's remote page): the strip of filter buttons (WIDTH, SHIFT, ... MORE) under the display
+  if (qthLook()) {
+    const fbHost = el(`<div class="fbarhost"></div>`);
+    root.append(fbHost);
+    parts.push(createFilterBar(fbHost, ctx));
+  }
   const q = (s) => root.querySelector(s);
 
   // Receive-path status lights next to RX/TX/MEM: ONE light for the preamp that shows which setting is in use (IPO, AMP1 or AMP2),

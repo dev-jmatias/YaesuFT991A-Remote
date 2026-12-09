@@ -1,0 +1,798 @@
+/* The remote page (remote.html): the FT-991A alone on a phone or tablet. The station screen's look: Slate colours (style.css) with its blue
+   area frames (2 px, as qth.html's outer areas). Phones: <html data-remote="phone">, tablets: data-remote="tablet" data-tablet. */
+:root { --outer-line: #4da3ff; }
+html[data-skin=yaesu] { --outer-line: #5468ff; } html[data-skin=ft710] { --outer-line: #ffa726; }      /* r40: the area frames follow the Look (Blue, Orange) */
+
+/* blue area frames round each section */
+html[data-remote] .app .card.pane:not([data-pane=ptt]) { border: 2px solid var(--outer-line); border-radius: 6px; }
+html[data-remote] .topbar .brand { color: var(--outer-line); letter-spacing: .04em; }
+
+/* one digital screen (FreeDV on a phone): the tab carries its name, so the switch above the screen goes */
+/* FT991A (Jorge, 9 Dec 2026): the Digital tab stays on every screen, with its switch of digital screens at the top (not one tab per screen as
+   on Radio Remote); the copy of that switch in the radio's top line is not used here */
+html[data-remote] .app .digbar { display: none !important; }
+html[data-remote] .app:not([data-tab=digital]) [data-pane=digsw] { display: none !important; }
+html[data-remote] .app[data-tab=digital] [data-pane=digsw] { display: flex !important; }
+html[data-remote] .app .digsw { flex-wrap: nowrap; gap: 4px; }
+html[data-remote] .app .digsw button { flex: 1 1 0; min-width: 0; padding-left: 10px; padding-right: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- phones ---- */
+html[data-remote] .topbar { padding-top: max(6px, env(safe-area-inset-top)); }
+/* the radio's name is already in the line under the buttons */
+html[data-remote] .topbar .brand { display: none; }
+html[data-remote] .topbar #help { display: none; }
+html[data-remote] .mockbanner { font-size: .7rem; padding: 3px 8px; }
+/* band and mode: one line each that scrolls sideways, no wrapping */
+html[data-remote] .bandrow, html[data-remote] .moderow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+html[data-remote] .bandrow::-webkit-scrollbar, html[data-remote] .moderow::-webkit-scrollbar { display: none; }
+html[data-remote] .bandrow > *, html[data-remote] .moderow > * { flex: 0 0 auto; }
+/* the tuning step and TUNE on one line */
+html[data-remote] .block.tuning .steprow { flex-wrap: nowrap; }
+html[data-remote] .block.tuning .steprow > select { flex: 1 1 auto; min-width: 0; }
+html[data-remote] .tabs { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+
+/* ---- tablets: the waterfall between the frequency display and the tuning strip ---- */
+html[data-remote=tablet] .remote-wf.wf-on { display: flex; height: clamp(110px, 22vh, 260px); margin-top: 6px; border: 1px solid var(--outer-line);
+  border-radius: 6px; background: #02040f; overflow: hidden; position: relative; }
+html[data-remote=tablet] .remote-wf .wf-msg { font-size: .74rem; }
+
+/* ---- a phone on its side (wide but short): the phone's screens in the wide layout; a lower PTT row and tab bar so more of the radio shows ---- */
+html[data-remote=phone][data-tablet] [data-pane=ptt] { bottom: 48px; padding: 4px 0 3px; }
+html[data-remote=phone][data-tablet] .tabs { padding-top: 4px; padding-bottom: 4px; }
+html[data-remote=phone][data-tablet] .tabs button { min-height: 34px; font-size: .9rem; }
+html[data-remote=phone][data-tablet] .toast { bottom: 110px; }
+html[data-remote=phone][data-tablet] [data-pane=ptt] .ptt, html[data-remote=phone][data-tablet] [data-pane=ptt] button { min-height: 44px; }
+html[data-remote=phone][data-tablet] .topbar .brand { display: none; }
+html[data-remote=phone][data-tablet] .layout { min-height: 0; }
+
+/* ---- r2: no control bar (the page takes control itself); speaker, microphone and power in the radio's top line; the old top bar
+   (Awake, Full, Help, Account, Sign out) in the Settings tab ---- */
+html[data-remote] .radiobar .ctlbar { display: none !important; }
+html[data-remote] .radiobar > .audbtns { margin-left: auto; display: inline-flex; gap: 6px; }
+html[data-remote] .radiobar .offtag:not([hidden]) ~ .audbtns { margin-left: 0; }
+html[data-remote] .radiobar > .audbtns button.aud { min-height: 26px; height: 26px; width: 30px; padding: 0; }
+html[data-remote] .app [data-pane=settings] { display: none !important; }
+html[data-remote] .app[data-tab=settings] [data-pane=settings] { display: block !important; grid-column: 1 / -1; grid-area: auto; order: -1; }
+html[data-remote] .app[data-tab=settings] .layout { grid-template-areas: none; grid-template-columns: minmax(0, 1fr); }
+html[data-remote] .remote-settings .topbar { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 4px 0 0; margin: 0; position: static; }
+html[data-remote] .remote-settings .topbar .brand { display: block !important; font-size: .95rem; }
+html[data-remote] .remote-settings .topbar .row { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; overflow: visible !important; }
+html[data-remote] .remote-settings .topbar .row > button { flex: 1 1 calc(50% - 4px) !important; max-width: 260px; }
+html[data-remote] .remote-settings .topbar button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px !important; width: 100% !important; padding: 4px 10px !important; font-size: .9rem !important; }
+html[data-remote] .remote-settings .topbar button[hidden] { display: none; }
+html[data-remote] .remote-settings .topbar .ti { display: block !important; margin: 0; }
+html[data-remote] .remote-settings .topbar .tl { display: inline !important; }
+html[data-remote] .remote-settings .topbar #help { display: inline-flex; }
+html[data-remote] .remote-settings { flex: 0 0 auto !important; height: auto !important; min-height: 0 !important; align-self: stretch; }
+html[data-remote] .remote-settings .topbar, html[data-remote] .remote-settings .topbar .row { height: auto !important; min-height: 0 !important; flex: 0 0 auto !important; }
+
+/* ---- r3: the tuning strip as on the station screen (qth.html): 6 px corners like the waterfall, sharp (no glow, no glass sheen) ---- */
+html[data-remote] .strip { border-radius: 6px; --dial-crisp: 1; --dial-fade: .8; box-shadow: inset 0 0 0 1px rgba(255,255,255,.04); }
+html[data-remote] .strip[data-dial=theme] { --dial-glow: #e3eaf8; background: linear-gradient(180deg, #060b16, #0c1428); }
+html[data-remote] .strip::after { background: linear-gradient(90deg, rgba(0,0,0,.35), transparent 8%, transparent 92%, rgba(0,0,0,.35)); }
+html[data-remote] .strip-needle { box-shadow: none; }
+html[data-remote] .strip { height: 44px !important; margin-top: 4px; }
+html[data-remote] .strip-coarse { min-height: 22px; top: 4px; font-size: .72rem; }
+html[data-remote] .strip-info { display: none; }
+
+/* ---- r3, phones: Band and Mode as drop-down lists on one line with the frequency box and Set ---- */
+html[data-remote] .remote-bmf-row { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
+html[data-remote] .remote-bmf-row > select, html[data-remote] .remote-bmf-row > input, html[data-remote] .remote-bmf-row > button { min-height: 40px !important; height: 40px !important; font-size: .95rem; font-weight: 600; }
+html[data-remote] .remote-bmf-row > .bandsel { flex: 0 0 88px; min-width: 0; padding: 0 4px; text-align: center; text-align-last: center; }
+html[data-remote] .remote-bmf-row > .modesel { flex: 0 0 104px; min-width: 0; padding: 0 4px; text-align: center; text-align-last: center;
+  background: linear-gradient(180deg, #9b1c2c, #6e1220) !important; border-color: #d33a4c !important; color: #fff !important; }
+html[data-remote] .remote-bmf-row > input { flex: 1 1 auto; min-width: 0; padding: 0 8px; }
+html[data-remote] .remote-bmf-row > button { flex: 0 0 auto; padding: 0 10px 0 14px; }
+
+/* ---- r4, phones: Squelch and Tone on one reserved line under Band / Mode (empty outside FM), as on the station screen ---- */
+html[data-remote] .remote-sq { display: flex; gap: 10px; align-items: center; min-height: 34px; margin-top: 6px; }
+html[data-remote] .remote-sq > .arow:not([hidden]) { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 6px;
+  min-height: 30px; padding: 2px 0; margin: 0; border: 0; }
+html[data-remote] .remote-sq .alabel, html[data-remote] .remote-sq .aval { font-size: .74rem; min-width: 0; }
+html[data-remote] .remote-sq select { grid-column: 2 !important; min-height: 28px; height: 28px; }
+
+/* ---- r5: the Settings tab holds General (the old top bar), Filters and Audio & Levels, picked by a switch at its top ---- */
+html[data-remote] .app[data-tab=settings] [data-pane]:not([data-pane=settings]):not([data-pane=filters]):not([data-pane=levels]):not([data-pane=audio]):not([data-pane=amp]) { display: none !important; }
+html[data-remote] .app[data-tab=settings][data-sub=filters] [data-pane=filters],
+html[data-remote] .app[data-tab=settings][data-sub=audio] [data-pane=levels],
+html[data-remote] .app[data-tab=settings][data-sub=audio] [data-pane=audio] { display: block !important; grid-column: 1 / -1; grid-area: auto; }
+html[data-remote] .app[data-tab=settings]:not([data-sub=filters]) [data-pane=filters],
+html[data-remote] .app[data-tab=settings]:not([data-sub=audio]) [data-pane=levels],
+html[data-remote] .app[data-tab=settings]:not([data-sub=audio]) [data-pane=audio] { display: none !important; }
+html[data-remote] .app:not([data-sub=general]) .remote-settings .topbar { display: none !important; }
+html[data-remote] .app[data-tab=settings]:not([data-sub=general]) .remote-settings { border: 0 !important; background: none; padding: 0; }
+html[data-remote] .remote-subs { display: flex; flex-wrap: nowrap; gap: 6px; margin-bottom: 8px; }
+html[data-remote] .remote-subs button { flex: 1 1 0; min-width: 0; min-height: 34px; padding: 2px 6px; font-size: .8rem; white-space: nowrap; }
+html[data-remote] .remote-subs button { flex: 1 1 auto; padding: 2px 4px; }      /* r42: four sections (Amp too): each as wide as its name, sharing what is left */
+html[data-remote] .app[data-tab=settings] .layout { display: flex !important; flex-direction: column; gap: 8px; }
+
+/* ---- r5: no "SIGNAL (approx. S scale)" title over the S-meter (the reading stays at the right) ---- */
+html[data-remote] .seg.big .seglbl > span { visibility: hidden; }
+
+/* ---- r5, phones: Tuning step and VFO tools as on the station screen (qth.html radio columns) ---- */
+/* Tuning step block in a column: − step + Tune Scan Memories RX EQ TX EQ on one line when the column is wide enough */
+html[data-remote] .block.tuning .steprow { display: flex !important; flex-wrap: wrap !important; gap: 3px !important; justify-content: stretch !important; }
+html[data-remote] .block.tuning .steprow::after { display: none !important; }
+html[data-remote] .block.tuning .steprow > * { flex: 1 1 auto !important; min-width: 0 !important; min-height: 28px !important; height: 28px; margin: 0 !important; order: 0 !important; grid-column: auto !important;
+  padding: 2px 5px 2px 9px !important; font-size: .74rem !important; letter-spacing: 0 !important; white-space: nowrap; }
+html[data-remote] .block.tuning .steprow > button.led::before { left: 3px; width: 2px; }
+html[data-remote] .block.tuning .steprow > #dn, html[data-remote] .block.tuning .steprow > #up { flex: 0 0 36px !important; padding: 0 !important; font-size: 1rem !important; }
+html[data-remote] .block.tuning .steprow > button:not(#dn):not(#up) { flex: 1 1 0 !important; padding: 2px 2px 2px 8px !important; overflow: hidden; text-overflow: ellipsis; }      /* Tune, Scan, Memories, RX EQ, TX EQ all the same width */
+html[data-remote] .block.tuning .steprow > #stepsel { flex: 0 1 66px !important; padding: 0 2px !important; }
+/* VFO tools on one line: A→B B→A A↔B Split Quick split [MHz] Set A Set B (wraps only in a narrow window) */
+html[data-remote] .vfob-ctl { flex-wrap: wrap !important; justify-content: stretch !important; gap: 3px !important; }
+html[data-remote] .vfob-ctl > button { flex: 1 1 auto !important; min-width: 0 !important; padding: 2px 3px 2px 8px !important; font-size: .72rem !important; letter-spacing: 0; white-space: nowrap; }
+html[data-remote] .vfob-ctl > button.led::before, html[data-remote] .vfob-ctl .setab button.led::before { left: 3px; width: 2px; }
+html[data-remote] .vfob-ctl .setab { display: flex; flex: 3 1 150px; gap: 3px; margin: 0; }
+html[data-remote] .vfob-ctl .setab input { flex: 1 1 44px; min-width: 0; padding: 0 4px; font-size: .74rem; }
+html[data-remote] .vfob-ctl .setab button { flex: 0 0 auto; padding: 2px 5px 2px 9px; font-size: .72rem; white-space: nowrap; }
+html[data-remote] .vfob-ctl .setab.dualrx { flex: 6 1 200px; }
+html[data-remote] .vfob-ctl .setab.dualrx input { flex: 1 1 120px; font-size: .8rem; }
+html[data-remote] .vfob-ctl .setab.dualrx button { padding: 2px 4px 2px 8px; }
+/* every button and box in a column's radio area the same height as the Band and Mode buttons */
+html[data-remote] [data-pane=vfo] .block button, html[data-remote] [data-pane=vfo] .block select, html[data-remote] [data-pane=vfo] .block input:not([type=range]):not([type=checkbox]) {
+  min-height: 28px !important; height: 28px; }
+html[data-remote] .block.tuning .steprow > [hidden] { display: none !important; }
+/* FT-991A A/B button (swaps VFO A and B, like the radio's key): styled like the row's other buttons, its text green;
+   A/B, Split and Quick split all the same width (A↔B is hidden: A/B does the same swap) */
+html[data-remote] .vfob-ctl > button.txab { color: var(--green) !important; font-weight: 700; }
+html[data-remote] .vfob-ctl > button.txab, html[data-remote] .vfob-ctl > button[data-op=swap], html[data-remote] .vfob-ctl > button[data-split],
+html[data-remote] .vfob-ctl > button[data-op=quick_split] { flex: 1 1 0 !important; min-width: 0 !important; }
+html[data-remote] .vfob-ctl > button[hidden] { display: none !important; }
+html[data-remote] .vfob-ctl > button.txab, html[data-remote] .vfob-ctl > button[data-op=swap], html[data-remote] .vfob-ctl > button[data-split],
+html[data-remote] .vfob-ctl > button[data-op=quick_split] { flex: 0 0 76px !important; }
+html[data-remote] .vfob-ctl .setab { flex: 1 1 0 !important; min-width: 0 !important; }
+html[data-remote] .vfob-ctl .setab input { flex: 1 1 40px !important; min-width: 40px; }
+
+/* FTDX101D VFO tools: MAIN <-> SUB keeps its own width (it used to stretch and push Sub onto a new line) */
+html[data-remote] .vfob-ctl.dualctl > button { flex: 0 0 auto !important; padding: 2px 5px 2px 8px !important; }
+html[data-remote] .vfob-ctl.dualctl .setab.dualrx { flex: 1 1 140px !important; flex-wrap: nowrap; }
+/* a phone is narrower than a station-screen column: − step + on the first line, Tune Scan Mem RX EQ TX EQ the same width on the second;
+   VFO tools: A/B Split Quick split, then the MHz box with Set A / Set B on a line of its own */
+html[data-remote] .block.tuning .steprow > #stepsel { flex: 1 1 calc(100% - 84px) !important; }
+html[data-remote] .block.tuning .steprow > button:not(#dn):not(#up) { flex: 1 1 calc(20% - 3px) !important; text-overflow: clip; }
+html[data-remote] .vfob-ctl > button.txab, html[data-remote] .vfob-ctl > button[data-split],
+html[data-remote] .vfob-ctl > button[data-op=quick_split] { flex: 1 1 0 !important; }
+html[data-remote] .vfob-ctl .setab { flex: 1 1 100% !important; }
+html[data-remote] .vfob-ctl .setab button { flex: 0 0 70px !important; }
+/* Band and Mode fill their line */
+html[data-remote] .remote-bmf-row > .bandsel { flex: 1 1 0 !important; }
+html[data-remote] .remote-bmf-row > .modesel { flex: 1.4 1 0 !important; }
+
+
+/* ---- r6, phones: Tuning step on two lines of the same-size buttons: − step + Tune Scan, then Memories RX EQ TX EQ ---- */
+html[data-remote] .block.tuning .steprow { display: grid !important; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 4px !important; }
+html[data-remote] .block.tuning .steprow > * { grid-column: span 3 !important; width: auto !important; padding: 2px 2px 2px 8px !important; text-align: center; }
+html[data-remote] .block.tuning .steprow > #dn, html[data-remote] .block.tuning .steprow > #up { padding: 0 !important; }
+html[data-remote] .block.tuning .steprow > #stepsel { padding: 0 2px !important; text-align-last: center; }
+html[data-remote] .block.tuning .steprow > [data-mem], html[data-remote] .block.tuning .steprow > [data-mem] ~ button { grid-column: span 5 !important; }
+
+/* ---- r6, phones: Band and Mode as two same-size buttons with their titles on top; the list opens under its own button, as wide as it ---- */
+html[data-remote] .remote-bmf > .blabel, html[data-remote] .block.remote-bmf > h3.blabel:empty { display: none; }
+html[data-remote] .remote-bmf-row { gap: 6px; align-items: stretch; }
+html[data-remote] .remote-dd { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+html[data-remote] .remote-dd > .blabel { margin: 0; text-align: center; }
+html[data-remote] .remote-dd > .remote-ddbtn { width: 100%; min-height: 28px !important; height: 28px; padding: 2px 4px 2px 10px !important; font-size: .78rem !important; font-weight: 700; }
+html[data-remote] .remote-dd-mode > .remote-ddbtn { background: linear-gradient(180deg, #9b1c2c, #6e1220) !important; border-color: #d33a4c !important; color: #fff !important; }
+html[data-remote] .remote-pop { position: absolute; top: 100%; left: 0; right: 0; z-index: 60; margin-top: 3px; display: flex; flex-direction: column; gap: 2px;
+  max-height: 46vh; overflow-y: auto; padding: 3px; background: #0b1324; border: 2px solid var(--outer-line, #4da3ff); border-radius: 6px; box-shadow: 0 8px 22px rgba(0,0,0,.6); }
+html[data-remote] .remote-pop[hidden] { display: none; }
+html[data-remote] .remote-pop > button { min-height: 30px !important; height: 30px; flex: 0 0 auto; padding: 0 6px !important; font-size: .8rem !important; text-align: center; }
+html[data-remote] .remote-pop > button.on { border-color: var(--cyan, #2ad0e0) !important; color: var(--cyan, #2ad0e0); font-weight: 700; }
+
+/* ---- r6, phones: FreeDV tidied as on the station screen (qth.html); r8: the whole page scrolls ---- */
+html[data-remote] [data-pane=freedv] { padding-top: 8px; padding-bottom: 6px; }
+html[data-remote] .fdv > h2 { display: none; }
+html[data-remote] .fdv-status { margin-bottom: 4px; font-size: .88rem; }
+html[data-remote] .fdv-tune { margin: 2px 0 6px; }
+html[data-remote] .fdv-tune canvas { height: 56px; }
+html[data-remote] .fdv-tunetext { min-height: 1.4em; margin: 2px 0; font-size: .76rem; line-height: 1.25; }
+html[data-remote] .fdv-fine { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+html[data-remote] .fdv-fine > .dim { display: none; }
+html[data-remote] .fdv-fine > button { min-height: 28px; height: 28px; padding: 0 2px; font-size: .74rem; white-space: nowrap; overflow: hidden; }
+html[data-remote] .fdv-fine > button[hidden] { display: none; }
+html[data-remote] .fdv-ctl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; margin: 6px 0; }
+html[data-remote] .fdv-ctl > * { min-width: 0; }
+html[data-remote] .fdv-ctl button { min-height: 30px; height: 30px; padding: 0 4px 0 10px; font-size: .78rem; white-space: nowrap; }
+html[data-remote] .fdv-ctl button[hidden] { display: none; }
+html[data-remote] .fdv-ctl #fdv-rade-install { margin: 0; }
+html[data-remote] .fdv-mode { gap: 4px; font-size: .76rem; white-space: nowrap; }
+html[data-remote] .fdv-mode select { flex: 1 1 auto; min-width: 0; min-height: 30px; height: 30px; padding: 0 4px; font-size: .76rem; }
+html[data-remote] .fdv-help { display: none; }
+html[data-remote] .fdv label.chk:not([hidden]) { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+html[data-remote] .fdv label.chk input[type=checkbox] { margin: 0; flex: none; }
+html[data-remote] .fdv-rade:has(#fdv-rade-msg:empty) { display: none; }
+html[data-remote] .fdv-rade { margin: 0 0 6px; font-size: .76rem; }
+html[data-remote] #fdv-rep-status:empty { display: none; }
+html[data-remote] .fdv-note, html[data-remote] .fdv-widthwarn { margin: 4px 0; font-size: .76rem; }
+html[data-remote] .fdv > h3.blabel { margin: 6px 0 4px; }
+html[data-remote] .fdv-ch { gap: 4px; margin-bottom: 6px; }
+html[data-remote] .fdv-c { min-height: 40px; padding: 2px 6px 2px 12px; font-size: .8rem; }
+html[data-remote] .fdv-level input[type=range] { width: 100%; }
+html[data-remote] .fdv-fine { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.5fr); }
+html[data-remote] .fdv-ctl > #fdv-onoff { order: 1; }
+html[data-remote] .fdv-ctl > #fdv-rade-install { order: 2; }
+html[data-remote] .fdv-ctl > .fdv-mode { order: 3; }
+html[data-remote] .fdv-ctl > #fdv-rade-install[hidden] + * { order: 2; }
+
+/* ---- r9, phones: the PTT block as it always was (sticky, same look and size), only pushed down to sit right on the tab bar
+   (--tabs-h from remote.js: the tab bar's real height, so there is no gap) ---- */
+html[data-remote]:not([data-remote=phone][data-tablet]) [data-pane=ptt] { bottom: var(--tabs-h, 56px); }
+/* r10: a little narrower than the screen (inside the frames' line) and lower: the TX timer and the error line no longer keep a reserved
+   space under the buttons; when they show they sit just above the buttons */
+html[data-remote]:not([data-remote=phone][data-tablet]) [data-pane=ptt] { padding: 6px max(16px, calc(env(safe-area-inset-right) + 8px)) 3px max(16px, calc(env(safe-area-inset-left) + 8px)) !important; margin: auto 0 0 !important; box-sizing: border-box; }
+html[data-remote]:not([data-remote=phone][data-tablet]) [data-pane=ptt] .pttbox { position: relative; }
+html[data-remote]:not([data-remote=phone][data-tablet]) [data-pane=ptt] .txtimer, html[data-remote]:not([data-remote=phone][data-tablet]) [data-pane=ptt] .err {
+  position: absolute; left: 0; right: 0; bottom: 100%; margin: 0 0 4px; padding: 2px 6px; background: rgba(7,11,20,.92); border-radius: 4px; }
+html[data-remote]:not([data-remote=phone][data-tablet]) [data-pane=ptt] .err:empty, html[data-remote]:not([data-remote=phone][data-tablet]) [data-pane=ptt] .txtimer[hidden] { display: none; }
+/* a short tab (FreeDV off, Settings) still puts the PTT right on the tab bar: the page area is at least the screen less the top and the tabs */
+html[data-remote]:not([data-remote=phone][data-tablet]) .layout { box-sizing: border-box; min-height: calc(100dvh - var(--layout-top, 75px) - 10px); padding-bottom: calc(var(--tabs-h, 56px) - 10px); }      /* 10 px: the page's own bottom margin */
+
+/* FreeDV mode and Radio mode as the Band and Mode buttons: title on top, same size, the list under its own button */
+html[data-remote] .fdv-ctl { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+html[data-remote] .fdv-ctl > .remote-dd { order: 3; }
+html[data-remote] .fdv-ctl > .remote-dd > .remote-ddbtn { height: 30px; min-height: 30px !important; font-size: .78rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-remote] .fdv-ctl > .remote-dd[hidden] { display: none; }
+html[data-remote] .remote-dd > select[hidden] { display: none !important; }
+html[data-remote] .remote-pop > button { height: auto; white-space: normal; line-height: 1.2; padding: 4px 6px !important; }
+
+/* ---- r7, phones: Settings > Audio & Levels tidied: short rows, one label column, small boxes, no raw / diagnostic lines ---- */
+html[data-remote] [data-pane=levels] .arow, html[data-remote] [data-pane=levels] .crow,
+html[data-remote] [data-pane=audio] .arow { grid-template-columns: 104px minmax(0, 1fr) 44px; gap: 2px 8px; min-height: 32px; padding: 2px 0; }
+html[data-remote] [data-pane=levels] .alabel, html[data-remote] [data-pane=levels] .clabel,
+html[data-remote] [data-pane=audio] .alabel { font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-remote] [data-pane=levels] .aval, html[data-remote] [data-pane=audio] .aval { font-size: .74rem; text-align: right; }
+html[data-remote] [data-pane=audio] .arow > select, html[data-remote] [data-pane=audio] .arow > button { grid-column: 2 / 4; height: 30px; min-height: 30px; padding: 0 6px; font-size: .78rem; }
+html[data-remote] [data-pane=audio] .arow .aval.wide { grid-column: 2 / 4; text-align: left; font-size: .72rem; }
+html[data-remote] [data-pane=audio] .arow:has(#a-raw), html[data-remote] [data-pane=audio] .arow:has(#a-txf),
+html[data-remote] [data-pane=audio] .arow:has(#a-devnote:empty), html[data-remote] [data-pane=audio] #a-status:empty,
+html[data-remote] [data-pane=audio] .eqnote { display: none; }
+html[data-remote] [data-pane=audio] .audio-opts { display: flex; flex-wrap: nowrap; gap: 6px; justify-content: space-between; margin: 6px 0 2px; }
+html[data-remote] [data-pane=audio] .audio-opts label { display: inline-flex; align-items: center; gap: 5px; font-size: .76rem; white-space: nowrap; }
+html[data-remote] [data-pane=audio] .audio-opts input { margin: 0; }
+html[data-remote] [data-pane=audio] .eqcard input:not([type=checkbox]):not([type=range]), html[data-remote] [data-pane=audio] .eqcard select,
+html[data-remote] [data-pane=audio] .eqcard button { height: 30px; min-height: 30px; padding: 0 6px; font-size: .78rem; }
+html[data-remote] [data-pane=audio] .eqcard label { font-size: .74rem; }
+html[data-remote] [data-pane=levels] .arow, html[data-remote] [data-pane=levels] .crow,
+html[data-remote] [data-pane=audio] .arow { grid-template-columns: 122px minmax(0, 1fr) 44px; }
+html[data-remote] [data-pane=audio] .eqcard button.led { padding: 0 6px 0 11px; }
+
+/* ---- r8: in a drop-down list the chosen entry has only a coloured outline, not a filled background ---- */
+html[data-remote] .remote-pop > button.on { background: linear-gradient(180deg, var(--btn-top), var(--btn-bot)) !important; border: 2px solid var(--cyan, #2ad0e0) !important; color: #fff !important; box-shadow: none !important; }
+
+/* ---- r9: the Account page (Settings > General > Account) compact on the remote page: one tab (no tab bar), short sections,
+   the explanations as tooltips of their section, small boxes; Colours and Lines side by side, the status lights in two columns ---- */
+html[data-remote] .sheet .sheettabs:has(> button:only-child) { display: none; }
+html[data-remote] .sheetbody:has(#pw) p.dim { display: none; }
+html[data-remote] .sheetbody > p { margin: 4px 0 8px; font-size: .86rem; }
+html[data-remote] .sheetbody form.cfg { margin: 0 0 8px; }
+html[data-remote] .sheetbody fieldset { margin: 0; padding: 6px 10px 8px; }
+html[data-remote] .sheetbody legend { font-size: .7rem; }
+html[data-remote] .sheetbody form.cfg label { font-size: .78rem; margin: 2px 0; }
+html[data-remote] .sheetbody form.cfg input:not([type=checkbox]), html[data-remote] .sheetbody form.cfg select { height: 32px; min-height: 32px; padding: 0 8px; font-size: .82rem; }
+html[data-remote] .sheetbody form.cfg > button { height: 34px; min-height: 34px; margin-top: 6px; font-size: .84rem; }
+html[data-remote] .sheetbody #pw fieldset, html[data-remote] .sheetbody #look fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
+html[data-remote] .sheetbody #pw legend, html[data-remote] .sheetbody #look legend { grid-column: 1 / -1; }
+html[data-remote] .sheetbody #disp fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
+html[data-remote] .sheetbody #disp label.chk { display: flex; align-items: center; gap: 6px; min-height: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-remote] .sheetbody #disp label.chk input { margin: 0; flex: none; }
+html[data-remote] .sheetbody #pw label, html[data-remote] .sheetbody #look label { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html[data-remote] .sheetbody #pw label > input, html[data-remote] .sheetbody #look label > select { width: 100%; box-sizing: border-box; margin: 0; }
+html[data-remote]:not([data-remote=phone][data-tablet]) [data-pane=ptt] .ptt { font-size: clamp(.8rem, 3.6vw, 1.05rem); letter-spacing: .03em; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+
+/* ---- r10, phones: FreeDV on: only the needed lines under the spectrum (status, last heard, a short tuning line), each one line of fixed
+   height so nothing reflows or flickers while the values change ---- */
+html[data-remote] .fdv-status, html[data-remote] .fdv-heard, html[data-remote] .fdv-tunetext {
+  height: 1.35em; min-height: 1.35em; line-height: 1.35em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+html[data-remote] .fdv-status > span { overflow: hidden; text-overflow: ellipsis; }
+html[data-remote] .fdv-heard { font-size: .78rem; margin: 0 0 2px; }
+html[data-remote] .fdv-heard[hidden] { display: block; visibility: hidden; }
+html[data-remote] #fdv-centre { display: none !important; }      /* it came and went with the offset and moved the row; the Pi corrects the offset by itself */
+
+/* ---- r11, phones: nothing may be wider than the screen (no sideways drag, the blue frames' right edge always shows): long words wrap,
+   every pane and its content stay inside the width, and the page itself clips anything that would still stick out ---- */
+html[data-remote], html[data-remote] body { max-width: 100%; overflow-x: clip; }
+html[data-remote] .app, html[data-remote] .layout, html[data-remote] .layout > .card.pane { min-width: 0; max-width: 100%; box-sizing: border-box; }
+html[data-remote] .fdv, html[data-remote] .fdv-rep, html[data-remote] .fdv-rep-row, html[data-remote] .fdv-rmsg,
+html[data-remote] .fdv-note, html[data-remote] .fdv-widthwarn, html[data-remote] .fdv-rade, html[data-remote] .fdv-edit { min-width: 0; overflow-wrap: anywhere; }
+html[data-remote] .fdv-rep-row > * { min-width: 0; }
+html[data-remote] .fdv canvas { width: 100% !important; max-width: 100%; }
+html[data-remote] .fdv-row, html[data-remote] .fdv-rpf { min-width: 0; }
+html[data-remote] .fdv-rpf label, html[data-remote] .fdv-rpf input { min-width: 0; max-width: 100%; }
+
+/* ---- r14, phones: the PTT box itself narrower than the page, with its whole outline (all four sides) inside the screen,
+   framed like the other boxes; the buttons inside keep their r12 size ---- */
+html[data-remote]:not([data-remote=phone][data-tablet]) [data-pane=ptt] {
+  margin: auto 0 0 !important; width: auto; max-width: 100%;      /* r15: the same edges as the Radio box above */
+  border: 2px solid var(--outer-line) !important; border-radius: 6px !important;
+  padding: 6px 8px 4px !important; }
+
+/* ---- r14, Config (all remote screens): the Radio section in two columns, so the model box (and its neighbours) are half width ---- */
+html[data-remote] .sheetbody #cfg > fieldset:first-of-type { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 8px; }
+html[data-remote] .sheetbody #cfg > fieldset:first-of-type > legend, html[data-remote] .sheetbody #cfg > fieldset:first-of-type > label.wide { grid-column: 1 / -1; }
+html[data-remote] .sheetbody #cfg > fieldset:first-of-type > label:not(.chk) { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html[data-remote] .sheetbody #cfg > fieldset:first-of-type > label > select, html[data-remote] .sheetbody #cfg > fieldset:first-of-type > label:not(.chk) > input { width: 100%; max-width: 100%; box-sizing: border-box; margin: 0; }
+
+/* ---- r16: the Administration pages (Users, Clients, Config, Diagnostics, Audit) compact like Account, on the remote page only:
+   tables fit the screen (small text, wrapping, less-needed columns hidden on phones), explanations as tooltips (.rhelp hidden),
+   the Config sections in two columns, small uniform boxes and buttons ---- */
+html[data-remote] .sheetbox { max-width: 100%; box-sizing: border-box; }
+html[data-remote] .sheetbody { min-width: 0; }
+html[data-remote] .sheetbody .rhelp { display: none; }
+html[data-remote] .sheetbody h3 { font-size: .92rem; margin: 2px 0 6px; }
+html[data-remote] .sheetbody .mt14 { margin-top: 10px; }
+html[data-remote] .sheetbody table { width: 100%; max-width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .74rem; }
+html[data-remote] .sheetbody th { font-size: .62rem; padding: 3px 4px; }
+html[data-remote] .sheetbody td { padding: 4px; overflow-wrap: anywhere; vertical-align: middle; }
+html[data-remote] .sheetbody td button { height: 28px; min-height: 28px; padding: 0 6px; font-size: .72rem; margin: 1px 0; }
+html[data-remote] .sheetbody td select { height: 28px; min-height: 28px; padding: 0 4px; font-size: .74rem; width: 100%; max-width: 100%; }
+html[data-remote] .sheetbody td.row { display: flex; flex-wrap: wrap; gap: 3px; }
+/* Users: user, role, trusted, created (hidden on phones), buttons */
+html[data-remote] .rtidy-users table th:nth-child(1) { width: 24%; }
+html[data-remote] .rtidy-users table th:nth-child(2) { width: 26%; }
+html[data-remote] .rtidy-users table th:nth-child(3) { width: 16%; }
+html[data-remote]:not([data-remote=phone][data-tablet]) .rtidy-users table :is(th, td):nth-child(4) { display: none; }
+html[data-remote] .rtidy-users #add:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; align-items: center; }
+html[data-remote] .rtidy-users #add :is(input:not([type=checkbox]), select, button) { height: 32px; min-height: 32px; width: 100%; box-sizing: border-box; margin: 0; padding: 0 8px; font-size: .82rem; }
+html[data-remote] .rtidy-users #add label.chk { display: flex; align-items: center; gap: 6px; font-size: .82rem; margin: 0; }
+/* Clients: user, role, address, since (hidden on phones), status, button */
+html[data-remote] .rtidy-clients > p { margin: 2px 0 6px; font-size: .84rem; }
+html[data-remote]:not([data-remote=phone][data-tablet]) .rtidy-clients table :is(th, td):nth-child(4) { display: none; }
+html[data-remote] .rtidy-clients table th:last-child { width: 28%; }
+/* Audit: time, event, user, address (hidden on phones), detail */
+html[data-remote] .rtidy-audit table { font-size: .68rem; }
+html[data-remote] .rtidy-audit table th:nth-child(1) { width: 22%; }
+html[data-remote] .rtidy-audit table th:nth-child(2) { width: 34%; }
+html[data-remote] .rtidy-audit table th:nth-child(3) { width: 15%; }
+html[data-remote]:not([data-remote=phone][data-tablet]) .rtidy-audit table :is(th, td):nth-child(4) { display: none; }
+/* Config: every section in two columns (long fields across), small boxes; the cards below tidy */
+html[data-remote] .rtidy-config #cfg > fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 8px; margin-bottom: 8px; align-items: end; }
+html[data-remote] .rtidy-config #cfg > fieldset > :is(legend, label.wide) { grid-column: 1 / -1; }
+html[data-remote] .rtidy-config #cfg > fieldset > label:not(.chk) { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html[data-remote] .rtidy-config #cfg > fieldset > label.chk { display: flex; align-items: center; gap: 6px; min-height: 32px; margin: 2px 0; }
+html[data-remote] .rtidy-config #cfg > fieldset > label.chk > input { margin: 0; flex: none; }
+html[data-remote] .rtidy-config #cfg > fieldset > label:not(.chk) > :is(select, input) { width: 100%; max-width: 100%; box-sizing: border-box; margin: 0; }
+html[data-remote] .rtidy-config .card2 { padding: 8px 10px; margin: 8px 0; }
+html[data-remote] .rtidy-config .card2 p { font-size: .8rem; margin: 2px 0 6px; }
+html[data-remote] .rtidy-config .card2 :is(button, input:not([type=checkbox])) { height: 32px; min-height: 32px; padding: 0 10px; font-size: .82rem; box-sizing: border-box; }
+html[data-remote] .rtidy-config .card2 .row:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+html[data-remote] .rtidy-config .card2 label.chk { min-height: 30px; display: flex; align-items: center; gap: 6px; font-size: .82rem; margin: 2px 0; }
+html[data-remote] .rtidy-config .rigcard .row:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto; align-items: end; gap: 6px; }
+html[data-remote] .rtidy-config .rigcard .row label { display: flex; flex-direction: column; gap: 2px; font-size: .78rem; min-width: 0; }
+html[data-remote] .rtidy-config .rigcard .row input { width: 100%; }
+html[data-remote] .rtidy-config .card2 form.row:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+html[data-remote] .rtidy-config .card2 form.row > span { grid-column: 1 / -1; font-size: .78rem; }
+html[data-remote] .rtidy-config > p.dim:last-of-type { font-size: .72rem; overflow-wrap: anywhere; }
+/* Diagnostics: the cards two across, small text; the log smaller */
+html[data-remote] .rtidy-diag .diag { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+html[data-remote] .rtidy-diag .diag .card2 { margin: 0; padding: 6px 8px; font-size: .72rem; min-width: 0; overflow-wrap: anywhere; }
+html[data-remote] .rtidy-diag .diag .card2 h3 { font-size: .84rem; margin: 0 0 4px; }
+html[data-remote] .rtidy-diag pre.log { font-size: .62rem; max-height: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+html[data-remote] .rtidy-config .card2 p.rsmall { font-size: .74rem; }
+
+/* ---- r17/r18: the selection boxes (r17 the Settings sheet; r18 every one on the remote page) drawn exactly like the text boxes: no native
+   (iOS/Android) select look, the same dark box, border, radius, font and colour, with a small drawn arrow on the right ---- */
+html[data-remote] select {      /* r18: every selection box on the remote page, not only the sheet */
+  -webkit-appearance: none; appearance: none;
+  background-color: var(--input); border: 1px solid var(--line2); border-radius: 6px; color: inherit; font: inherit;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 13px) 55%, calc(100% - 8px) 55%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+  padding-right: 22px !important; text-overflow: ellipsis; }
+html[data-remote] select:disabled { opacity: .55; }
+html[data-remote] .sheetbody form.cfg select { font-size: .82rem; }
+
+/* ---- r18: Awake (Settings > General) when on: only a coloured outline, not a filled button (like the chosen Band/Mode entry) ---- */
+html[data-remote] #wake.on { background: linear-gradient(180deg, var(--btn-top), var(--btn-bot)) !important; border: 2px solid var(--cyan, #2ad0e0) !important;
+  color: var(--cyan, #2ad0e0) !important; box-shadow: none !important; }
+html[data-remote] .block.tuning .steprow > #stepsel { padding: 0 16px 0 2px !important; background-position: calc(100% - 11px) 55%, calc(100% - 6px) 55%; }
+
+/* ---- r19: every drop-down on the remote page is a FreeDV-style box (remote.js autoSelects + ddselect.js): the button keeps the
+   select's own height, normal weight, left-aligned text and a small drawn arrow; the list opens under it, as wide as it ---- */
+html[data-remote] .remote-dd-auto { flex-direction: column; gap: 0; min-width: 0; max-width: 100%; }
+html[data-remote] .remote-dd-auto > .remote-ddbtn { height: var(--dd-h, 32px) !important; min-height: var(--dd-h, 32px) !important; font-weight: 600;
+  text-align: left; justify-content: flex-start; padding: 0 22px 0 10px !important; font-size: .82rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%), linear-gradient(180deg, var(--btn-top), var(--btn-bot)) !important;
+  background-position: calc(100% - 13px) 55%, calc(100% - 8px) 55%, 0 0 !important; background-size: 5px 5px, 5px 5px, 100% 100% !important; background-repeat: no-repeat !important; }
+html[data-remote] .remote-dd-auto > .remote-ddbtn::before { display: none; }
+html[data-remote] .remote-dd-auto.open > .remote-ddbtn { border-color: var(--cyan, #2ad0e0) !important; }
+html[data-remote] .remote-dd-auto > .remote-pop { min-width: 100%; max-height: 50vh; }
+html[data-remote] .remote-dd-narrow > .remote-ddbtn { text-align: center; justify-content: center; padding: 0 2px !important; font-size: .76rem !important; text-overflow: clip;
+  background-image: linear-gradient(180deg, var(--btn-top), var(--btn-bot)) !important; background-size: 100% 100% !important; background-position: 0 0 !important; }
+html[data-remote] .remote-dd-auto > .remote-pop > button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 2px !important; font-size: .76rem !important; }
+html[data-remote] td > .remote-dd-auto > .remote-ddbtn { font-size: .74rem !important; }
+
+/* ---- r20, tablets (remote page, data-remote=tablet): the Radio tab fits one screen, the PTT box right under the Radio box and
+   the tab bar under it; the waterfall takes the height that is left. Portrait: one column (display, waterfall, dial strip, then
+   tuning step, VFO tools, Band / Mode, Recorder). Landscape: display, waterfall and dial strip on the left, the controls on the right ---- */
+html[data-remote=tablet] .app[data-tab=radio] [data-pane=vfo] { box-sizing: border-box; display: flex !important; flex-direction: column; gap: 6px; overflow: hidden;
+  height: calc(100dvh - var(--layout-top, 87px) - var(--tabs-h, 56px) - var(--ptt-h, 90px) - 18px); min-height: 420px; }
+html[data-remote=tablet] [data-pane=vfo] > :is(.rt-main, .rt-side) { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
+html[data-remote=tablet] [data-pane=vfo] > .rt-main { flex: 1 1 auto; }
+html[data-remote=tablet] [data-pane=vfo] > .rt-side { flex: none; }
+html[data-remote=tablet] .rt-main > * { flex: none; margin-top: 0; margin-bottom: 0; }
+html[data-remote=tablet] .rt-side > * { margin-top: 0 !important; margin-bottom: 0 !important; }
+html[data-remote=tablet] .rt-side > .toolrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+html[data-remote=tablet] .rt-side > .toolrow > .block { margin: 0; }
+/* the PTT: in the page under the Radio box (not floating over it), framed and as wide as the Radio box, as on phones */
+html[data-remote=tablet] [data-pane=ptt] { position: static !important; margin: 8px 0 0 !important; border: 2px solid var(--outer-line) !important; border-radius: 6px !important;
+  padding: 6px 8px 4px !important; box-shadow: none !important; background: var(--bg) !important; }
+html[data-remote=tablet] [data-pane=ptt] .ptt, html[data-remote=tablet] [data-pane=ptt] button { min-height: 56px; }
+html[data-remote=tablet] .layout { padding-bottom: calc(var(--tabs-h, 56px) + 4px) !important; min-height: 0 !important; }
+@media (orientation: landscape) {
+  html[data-remote=tablet] .app[data-tab=radio] [data-pane=vfo] { display: grid !important; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 10px; align-items: stretch; }
+  html[data-remote=tablet] [data-pane=vfo] > .rt-side { overflow-y: auto; }
+  html[data-remote=tablet] .rt-side > .toolrow { grid-template-columns: minmax(0, 1fr); }
+}
+html[data-remote=tablet] .steprow > .remote-dd-auto > .remote-ddbtn { padding: 0 16px 0 6px !important; text-overflow: clip; background-position: calc(100% - 10px) 55%, calc(100% - 5px) 55%, 0 0 !important; }
+
+/* ---- r21, tablets: the FT8/FT4 tab is the two-radio screen's (ftx.js adds .ftx-embed and .ftx-tablet: the settings in the top bar,
+   the waterfall over the decodes, the decodes in WSJT-X colours, no log box: contacts go to the station logbook of qth.html), but the dial
+   frequency stays in the top bar, and Log QSO stays for a contact the automatic logging missed ---- */
+.ftx-tablet .ftx-freq { display: flex !important; }
+.ftx-tablet #fx-log { display: inline-flex !important; }
+@media (orientation: landscape) {      /* landscape: a lower waterfall and the six messages in three columns, so the decodes keep their room */
+  .ftx-tablet .ftx-wfwrap canvas { height: 64px !important; }
+  .ftx-tablet .ftx-msgs { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+
+/* ---- r21, tablets: the frequency box of the two-radio screen (qth.html): the arc S-meter with its needle and ALC arc, Power / SWR / COMP bars
+   under it, MAIN / VFO-A right-aligned with the mode in a red box, VFO-B under it, the filter scale and the Filters strip. A copy of the
+   html[data-embed] rules of style.css (2026-12-05 to v96), for html[data-remote=tablet] ---- */
+html[data-remote=tablet] .vfopanels { display: grid !important; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); grid-template-areas: "hd hd" "sm fw" "tx sb" "fl fl";
+  column-gap: 8px; padding: 6px 8px 6px; }
+html[data-remote=tablet] .vfopanels > .vfopanel.a { display: contents; }
+html[data-remote=tablet] .vfopanel.a > header { grid-area: hd; margin-bottom: 2px; }
+html[data-remote=tablet] .vfopanel.a header .vl { display: none; }
+html[data-remote=tablet] .vfopanel.a .smeterhost { grid-area: sm; min-width: 0; align-self: end; }
+html[data-remote=tablet] .arcmeter { position: relative; }
+html[data-remote=tablet] .arcmeter canvas { display: block; width: 100%; max-width: 230px; aspect-ratio: 178 / 112; }
+html[data-remote=tablet] .arc-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+html[data-remote=tablet] .fwrap { grid-area: fw; display: block; justify-self: end; align-self: center; width: max-content; max-width: 100%; }
+html[data-remote=tablet] .fwrap .freqrow { display: flex; flex-direction: column; align-items: flex-end; gap: 0; }
+html[data-remote=tablet] .fwrap .vl2 { display: block; order: -1; font-size: .8rem; margin: 0; }
+html[data-remote=tablet] .fwrap .freqhost { flex: none; }
+html[data-remote=tablet] .vfopanel.a .freq { font-size: 1.95rem !important; line-height: 1.05; }
+html[data-remote=tablet] .fwrap .vmode { margin: 0; justify-content: flex-start; }
+html[data-remote=tablet] .txmhost { grid-area: tx; padding: 2px 0 0 !important; background: transparent !important; }
+html[data-remote=tablet] .txmhost .txmeters { grid-template-columns: 1fr !important; gap: 2px !important; }
+html[data-remote=tablet] .txmhost .seg[data-m=alc] { display: none; }
+html[data-remote=tablet] .txmhost .seg { display: grid; grid-template-columns: 44px minmax(0, 1fr) 48px; align-items: center; gap: 4px; }
+html[data-remote=tablet] .txmhost .seg .seglbl { display: contents; }
+html[data-remote=tablet] .txmhost .seg .seglbl span { grid-column: 1; font-size: .6rem; font-weight: 700; letter-spacing: .08em; }
+html[data-remote=tablet] .txmhost .seg canvas { grid-column: 2; grid-row: 1; height: 8px !important; }
+html[data-remote=tablet] .txmhost .seg .seglbl b { grid-column: 3; text-align: right; font-size: .68rem; }
+html[data-remote=tablet] .vfopanels > .vfopanel.b { grid-area: sb; align-self: center; justify-content: flex-end; gap: 6px; padding: 0 !important;
+  border: 0 !important; background: transparent !important; box-shadow: none !important; }
+html[data-remote=tablet] .vfopanel.b .vl { font-size: .7rem; }
+html[data-remote=tablet] .vfopanel.b .vbadge { font-size: .55rem; padding: 0 4px; }
+html[data-remote=tablet] .vfopanel.b .vmodeb, html[data-remote=tablet] .vfopanel.b .vband { font-size: .74rem; }
+html[data-remote=tablet] .vfopanel.b .freq { font-size: 1rem !important; }
+html[data-remote=tablet] .vfopanels::after { content: ""; grid-area: fl; height: 24px; margin-top: 6px; border: 1px dashed var(--line2); border-radius: 5px; opacity: .6; }
+html[data-remote=tablet] .vfopanels > .vfopanel.b { gap: 5px; flex-wrap: nowrap; min-width: 0; }
+html[data-remote=tablet] .vfopanel.b header { gap: 4px; flex-wrap: nowrap; }
+html[data-remote=tablet] .vfopanel.b .digit.lead { display: none; }      /* 7.100.000, not 007.100.000: keeps the SUB line on one line */
+html[data-remote=tablet] .txmhost { --seg-off: #1e2944; }
+html[data-remote=tablet] .vfopanel.b .freq { font-size: .92rem !important; letter-spacing: 0; }
+html[data-remote=tablet] .vfopanel.b .vmodeb, html[data-remote=tablet] .vfopanel.b .vband { font-size: .7rem; }
+html[data-remote=tablet] .meters:not(.is-tx) .txmeters { opacity: .8; }
+html[data-remote=tablet] .vfopanel.b header { gap: 3px; } html[data-remote=tablet] .vfopanels > .vfopanel.b { gap: 4px; }
+html[data-remote=tablet] .vfopanel.b .vband { margin-left: 2px !important; }
+html[data-remote=tablet] .vfopanel.b .vbadge { padding: 0 3px; } html[data-remote=tablet] .vfopanel.b .vl { font-size: .66rem; }
+html[data-remote=tablet] .vfopanels { grid-template-columns: minmax(0, 40%) minmax(0, 1fr); grid-template-areas: "hd hd" "sm fw" "sm sb" "tx sb" "fl fl"; }
+html[data-remote=tablet] .vfopanel.a .smeterhost { align-self: start; }
+html[data-remote=tablet] .fwrap { align-self: end; }
+html[data-remote=tablet] .vfopanel.a .freq { font-size: 2.35rem !important; }
+html[data-remote=tablet] .vfopanels > .vfopanel.b { align-self: start; margin-top: 6px; }
+html[data-remote=tablet] .vfopanel.b .freq { font-size: 1.2rem !important; }
+html[data-remote=tablet] .vfopanel.b .vmodeb, html[data-remote=tablet] .vfopanel.b .vband { font-size: .74rem; }
+html[data-remote=tablet] .fwrap .vmode #mode { background: linear-gradient(180deg, #9b1c2c, #6e1220); border: 1px solid #d33a4c; color: #fff; padding: 0 8px; border-radius: 4px; font-weight: 700; font-size: .9rem; line-height: 1.5; }
+html[data-remote=tablet] .vfopanel.b .vmodeb { background: linear-gradient(180deg, #9b1c2c, #6e1220); border: 1px solid #d33a4c; color: #fff; padding: 0 5px; border-radius: 3px; font-weight: 700; line-height: 1.45; }
+html[data-remote=tablet] .vfopanel.a .freq { font-size: 2.05rem !important; }
+html[data-remote=tablet] .vfopanel.b .freq { font-size: 1.06rem !important; }
+html[data-remote=tablet] .vfopanels > .vfopanel.b { gap: 3px; }
+html[data-remote=tablet] .vfopanels { container-type: inline-size; }
+html[data-remote=tablet] .vfopanel.a .freq { font-size: clamp(1.2rem, calc(8.15cqw - 3px), 3.4rem) !important; }
+html[data-remote=tablet] .fwrap .vl2 { color: var(--blue) !important; }
+html[data-remote=tablet] .vfopanels > .vfopanel.b { flex-wrap: wrap; row-gap: 2px; }       /* narrow windows: the SUB frequency drops under its label instead of running into the bars */
+html[data-remote=tablet] .vfopanels { grid-template-areas: "hd hd" "sm fw" "sm sb" "tx fs" "fl fl"; }
+html[data-remote=tablet] .vfopanels::after { content: none; }
+html[data-remote=tablet] .fscalehost { grid-area: fs; min-width: 0; align-self: end; display: flex; justify-content: flex-end; }
+html[data-remote=tablet] .fscale { display: block; width: 100%; max-width: 330px; height: 62px; padding: 0; border: 1px solid var(--line2); border-radius: 6px;
+  background: rgba(8, 12, 22, .55); cursor: pointer; min-height: 0; }
+html[data-remote=tablet] .fscale:hover { border-color: var(--blue); }
+html[data-remote=tablet] .fscale canvas { display: block; width: 100%; height: 100%; }
+html[data-remote=tablet] .fs-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+html[data-remote=tablet] .fbarhost { grid-area: fl; margin-top: 6px; min-width: 0; }
+html[data-remote=tablet] .fbar { display: flex; align-items: center; gap: 10px; min-width: 0; }
+html[data-remote=tablet] .fbar .fbtn { flex: none; min-height: 26px; padding: 2px 14px 2px 18px; font-size: .78rem; font-weight: 700; letter-spacing: .04em; }
+html[data-remote=tablet] .fbar .fsum { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .72rem; color: var(--dim); }
+html[data-remote=tablet] .fscale { max-width: 240px; height: 66px; }
+html[data-remote=tablet] .fbarhost { position: relative; }
+html[data-remote=tablet] .fbar { display: flex; gap: 4px; }
+html[data-remote=tablet] .fbar .fb { flex: 1 1 0; min-width: 0; min-height: 0; height: 34px; padding: 1px 2px 1px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1.1; }
+html[data-remote=tablet] .fbar .fb::before { left: 3px; width: 2px; }
+html[data-remote=tablet] .fbar .fbl { font-size: .6rem; font-weight: 700; letter-spacing: .06em; }
+html[data-remote=tablet] .fbar .fbv { font-size: .66rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+html[data-remote=tablet] .fbar .fb.on .fbv { color: #fff; }
+html[data-remote=tablet] .fbar .fb.open { border-color: var(--blue); box-shadow: inset 0 -2px 0 var(--blue); }
+html[data-remote=tablet] .fpop { position: absolute; bottom: calc(100% + 6px); z-index: 50; width: 250px; padding: 8px 10px 10px; background: var(--panel2); border: 1px solid var(--line2);
+  border-radius: 8px; box-shadow: 0 8px 28px rgba(0, 0, 0, .6); }
+html[data-remote=tablet] .fpop-h { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+html[data-remote=tablet] .fpop-h b { flex: 1; font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+html[data-remote=tablet] .fpop-h button { min-height: 24px; padding: 1px 10px 1px 14px; font-size: .72rem; }
+html[data-remote=tablet] .fpop-s { display: flex; align-items: center; gap: 8px; }
+html[data-remote=tablet] .fpop-s input { flex: 1; min-width: 0; }
+html[data-remote=tablet] .fpop-v { flex: none; min-width: 62px; text-align: right; font-size: .8rem; font-variant-numeric: tabular-nums; }
+html[data-remote=tablet] .fpop-w { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-height: 170px; overflow: auto; }
+html[data-remote=tablet] .fpop-w button { min-height: 26px; padding: 0 2px; font-size: .74rem; }
+html[data-remote=tablet] .fpop-w button.sel { background: linear-gradient(180deg, var(--sel-top), var(--sel-bot)); border-color: var(--sel-line); color: #fff; box-shadow: inset 0 -2px 0 var(--yellow); }
+html[data-remote=tablet] .fscale { max-width: 190px; }
+html[data-remote=tablet] .fbar .fb { height: 28px; padding-top: 0; padding-bottom: 0; line-height: 1.05; }
+html[data-remote=tablet] .fbar .fbl { font-size: .56rem; } html[data-remote=tablet] .fbar .fbv { font-size: .62rem; }
+
+/* r21, tablets, Radio tab: no waterfall; the room goes to a bigger meter and frequency, a taller dial strip and bigger buttons to touch.
+   The display and dial strip at the top, the controls spread under them (portrait), or beside them (landscape). */
+html[data-remote=tablet] [data-pane=vfo] > .rt-main { flex: 1 1 auto; justify-content: flex-start; }
+html[data-remote=tablet] .rt-main > .vfopanels { grid-template-columns: minmax(0, 46%) minmax(0, 1fr); }
+html[data-remote=tablet] .arcmeter canvas { max-width: 380px; }
+html[data-remote=tablet] .vfopanel.a .freq { font-size: clamp(1.4rem, calc(8.15cqw - 3px), 4rem) !important; }
+html[data-remote=tablet] .fscale { max-width: 260px; height: 80px; }
+html[data-remote=tablet] .fbar .fb { height: 44px; }
+html[data-remote=tablet] .fbar .fbl { font-size: .7rem; } html[data-remote=tablet] .fbar .fbv { font-size: .74rem; }
+html[data-remote=tablet] .rt-main > .strip canvas, html[data-remote=tablet] .rt-main > .strip { min-height: 64px; }
+html[data-remote=tablet] .rt-side { justify-content: space-between; }
+html[data-remote=tablet] .rt-side :is(button, select, input:not([type=range]):not([type=checkbox]), .remote-ddbtn) { min-height: 44px !important; font-size: .9rem !important; }
+html[data-remote=tablet] .rt-side .remote-dd-auto { --dd-h: 44px; }
+html[data-remote=tablet] .rt-side .blabel { font-size: .68rem; }
+@media (orientation: portrait) { html[data-remote=tablet] [data-pane=vfo] > .rt-side { flex: 1 1 auto; justify-content: flex-end; gap: 10px; } }
+
+/* r21 (Jorge: "the frequency box proportional to the screen"): the frequency box takes all the height the controls leave, and the meter,
+   frequencies, filter scale and filter buttons scale with BOTH its width and its height (container units), in qth.html's proportions */
+html[data-remote=tablet] .rt-main > .vfopanels { flex: 1 1 auto; min-height: 260px; container-type: size; grid-template-rows: auto minmax(0, 1fr) auto auto auto; align-content: stretch; }
+html[data-remote=tablet] .vfopanel.a .smeterhost { align-self: center; }
+html[data-remote=tablet] .arcmeter canvas { max-width: none; width: min(100%, calc((100cqh - 130px) * 1.2)); margin: 0 auto; }
+html[data-remote=tablet] .vfopanel.a .freq { font-size: clamp(1.4rem, min(calc(8.15cqw - 3px), 15cqh), 5.5rem) !important; }
+html[data-remote=tablet] .vfopanel.b .freq { font-size: clamp(1rem, min(3.4cqw, 6cqh), 2rem) !important; }
+html[data-remote=tablet] .fwrap .vmode #mode, html[data-remote=tablet] .fwrap .vmode .vband { font-size: clamp(.9rem, min(2.4cqw, 4.2cqh), 1.5rem); }
+html[data-remote=tablet] .fscale { max-width: none; width: min(100%, 48cqw); height: clamp(66px, 17cqh, 150px); }
+html[data-remote=tablet] .fbar .fb { height: clamp(40px, 9cqh, 64px); }
+html[data-remote=tablet] .txmhost .seg canvas { height: clamp(8px, 2cqh, 16px) !important; }
+html[data-remote=tablet] .txmhost .seg { grid-template-columns: clamp(44px, 9cqw, 70px) minmax(0, 1fr) clamp(48px, 9cqw, 70px); }
+html[data-remote=tablet] .txmhost .seg .seglbl span { font-size: clamp(.6rem, 1.6cqw, .8rem); } html[data-remote=tablet] .txmhost .seg .seglbl b { font-size: clamp(.68rem, 1.8cqw, .9rem); }
+@media (orientation: portrait) { html[data-remote=tablet] [data-pane=vfo] > .rt-side { flex: none; justify-content: flex-start; } }
+@media (orientation: landscape) {
+  html[data-remote=tablet] [data-pane=vfo] > .rt-side { justify-content: flex-start; gap: 10px; }
+  html[data-remote=tablet] .rt-side > .toolrow { flex: 2 1 auto; grid-template-rows: 1fr 1fr; }
+  html[data-remote=tablet] .rt-side > .block:not([hidden]):not(.remote-hide), html[data-remote=tablet] .rt-side > .toolrow > .block:not([hidden]) { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; }
+  html[data-remote=tablet] .rt-side :is(button, select, .remote-ddbtn) { min-height: 50px !important; }
+}
+.ftx-tablet #fx-band { width: 128px; }
+html[data-remote=tablet] .rt-side .steprow > .remote-dd-auto { align-self: stretch; }
+html[data-remote=tablet] .rt-side .steprow > .remote-dd-auto > .remote-ddbtn { height: 100% !important; }
+
+/* ---- r22, tablets, Radio tab (Jorge): a smaller frequency box (still in proportion to the screen) and a smaller filter graph; Tuning step
+   and VFO tools smaller, VFO tools under Tuning step; the Squelch / Tone line kept under Band and Mode (reserved, so FM does not move things).
+   One grid for the whole tab: the wrappers (.rt-main, .rt-side, .toolrow) step aside (display: contents) and each part takes its area.
+   Portrait: box, dial strip, Tuning step, VFO tools, Band / Mode + Squelch, Recorder.  Landscape: box and dial strip and Recorder on the
+   left, Tuning step, VFO tools, Band / Mode + Squelch on the right. ---- */
+html[data-remote=tablet] .app[data-tab=radio] [data-pane=vfo] { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: 8px;
+  grid-template-areas: "fq" "st" "tu" "vt" "bm" "rc"; grid-template-rows: auto; align-content: space-between; }
+html[data-remote=tablet] [data-pane=vfo] > :is(.rt-main, .rt-side), html[data-remote=tablet] .rt-side > .toolrow { display: contents !important; }
+html[data-remote=tablet] .rt-main > .vfopanels { grid-area: fq; flex: none; height: clamp(240px, 28dvh, 400px); min-height: 0; }
+html[data-remote=tablet] .rt-side .block[hidden] { display: none !important; }
+@media (orientation: landscape) { html[data-remote=tablet] .rt-main > .vfopanels { height: auto; align-self: stretch; } }
+html[data-remote=tablet] .rt-main > .strip { grid-area: st; }
+html[data-remote=tablet] .rt-side .block.tuning { grid-area: tu; }
+html[data-remote=tablet] .rt-side .remote-vfot { grid-area: vt; }
+html[data-remote=tablet] .rt-side > .remote-bmf { grid-area: bm; }
+html[data-remote=tablet] .rt-side > .remote-rec { grid-area: rc; }
+html[data-remote=tablet] .rt-side .block { margin: 0 !important; }
+html[data-remote=tablet] .rt-side > .block:not(.remote-bmf):not(.remote-rec):not(.tuning):not(.remote-vfot) { display: none; }
+/* smaller controls than r21 */
+html[data-remote=tablet] .rt-side :is(button, select, input:not([type=range]):not([type=checkbox]), .remote-ddbtn) { min-height: 36px !important; font-size: .84rem !important; }
+html[data-remote=tablet] .rt-side .remote-dd-auto { --dd-h: 36px; }
+html[data-remote=tablet] .remote-bmf .remote-sq { min-height: 36px; }
+/* the frequency box: the grid row gives it the height left (smaller now that it shares with the stacked tools), the filter graph smaller */
+html[data-remote=tablet] .arcmeter canvas { width: min(100%, calc((100cqh - 100px) * 1.35)); }
+html[data-remote=tablet] .vfopanel.a .freq { font-size: clamp(1.3rem, min(calc(7cqw - 3px), 13cqh), 4.2rem) !important; }
+html[data-remote=tablet] .fscale { width: min(100%, 34cqw); height: clamp(50px, 12cqh, 96px); }
+html[data-remote=tablet] .fbar .fb { height: clamp(34px, 8cqh, 46px); }
+@media (orientation: landscape) {
+  html[data-remote=tablet] .app[data-tab=radio] [data-pane=vfo] { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); column-gap: 12px;
+    grid-template-areas: "fq tu" "fq vt" "fq bm" "st rc"; grid-template-rows: auto auto auto auto; align-content: space-evenly; }
+  html[data-remote=tablet] .rt-side > .remote-rec { grid-area: rc; }
+  html[data-remote=tablet] .rt-side :is(button, select, .remote-ddbtn) { min-height: 38px !important; }
+}
+html[data-remote=tablet] .rt-side .steprow { align-items: stretch; }
+html[data-remote=tablet] .rt-side .steprow > .remote-dd-auto { margin: 0 !important; align-self: stretch; }
+
+/* ---- r23, tablets, Radio tab (Jorge): the arc S-meter to the left of the box, the main frequency a little higher, VFO-B larger, the filter
+   scale (with the live receive audio inside it) narrower; the VFO tools buttons all one size (a 3 x 2 grid: A/B, Split, Quick split /
+   MHz, Set A, Set B); Band and Mode moved up beside the VFO tools (portrait) or right under them (landscape), the squelch line kept ---- */
+html[data-remote=tablet] .vfopanel.a .smeterhost { justify-self: start; }
+html[data-remote=tablet] .arcmeter canvas { margin: 0; }
+html[data-remote=tablet] .fwrap { align-self: center; margin-bottom: 4px; }
+html[data-remote=tablet] .vfopanel.b .freq { font-size: clamp(1.15rem, min(4.4cqw, 8.5cqh), 2.4rem) !important; }
+html[data-remote=tablet] .vfopanel.b .vl { font-size: clamp(.7rem, 1.7cqw, .95rem); }
+html[data-remote=tablet] .vfopanel.b .vbadge { font-size: clamp(.55rem, 1.3cqw, .75rem); }
+html[data-remote=tablet] .vfopanel.b :is(.vmodeb, .vband) { font-size: clamp(.74rem, 1.9cqw, 1rem); }
+html[data-remote=tablet] .fscale { width: min(100%, 26cqw); }
+html[data-remote=tablet] .remote-vfot .vfob-ctl { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+html[data-remote=tablet] .remote-vfot .vfob-ctl > [hidden] { display: none !important; }
+html[data-remote=tablet] .remote-vfot .vfob-ctl > form.setab { display: contents; }
+html[data-remote=tablet] .remote-vfot .vfob-ctl :is(button, input) { width: 100%; min-width: 0; margin: 0 !important; box-sizing: border-box; height: 36px; }
+@media (orientation: portrait) {
+  html[data-remote=tablet] .app[data-tab=radio] [data-pane=vfo] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "fq fq" "st st" "tu tu" "vt bm" "rc rc"; align-content: space-between; }
+  html[data-remote=tablet] .rt-main > .vfopanels { height: clamp(260px, 32dvh, 440px); }
+}
+@media (orientation: landscape) {
+  html[data-remote=tablet] .app[data-tab=radio] [data-pane=vfo] { grid-template-areas: "fq tu" "fq vt" "fq bm" "st rc"; grid-template-rows: auto auto 1fr auto; }
+  html[data-remote=tablet] .rt-side > .remote-bmf { align-self: start; }
+  html[data-remote=tablet] .remote-vfot .vfob-ctl :is(button, input) { height: 38px; }
+}
+
+/* ---- r24, tablets, Radio tab (Jorge): Band, Mode, Squelch and Tone in one box, four boxes of one size in a 2 x 2 grid, each with its
+   label over it. Outside FM the Squelch and Tone boxes stay as empty frames, so nothing moves when they come on. Tuning step: one grid
+   with one gap (five boxes on the first line, three on the second). Every box drawn like the other buttons (centred text, the left
+   mark), apart from the red Mode button ---- */
+html[data-remote=tablet] .remote-bmf > .bbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+html[data-remote=tablet] .remote-bmf :is(.remote-bmf-row, .remote-sq) { display: contents !important; }
+html[data-remote=tablet] .remote-bmf .remote-dd { gap: 3px; }
+html[data-remote=tablet] .remote-bmf .remote-dd > .remote-ddbtn { height: 36px !important; min-height: 36px !important; }
+html[data-remote=tablet] .remote-bmf .remote-sq > .arow, html[data-remote=tablet] .remote-bmf .remote-sq > .arow[hidden] {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 36px; align-items: center; align-content: end; gap: 3px 6px;
+  min-width: 0; min-height: 0; padding: 0; margin: 0; border: 0; position: relative; }
+html[data-remote=tablet] .remote-bmf .remote-sq > .arow::before { content: ""; grid-column: 1 / -1; grid-row: 2; align-self: stretch; border: 1px solid var(--line2);
+  border-radius: 6px; background: linear-gradient(180deg, var(--btn-top), var(--btn-bot)); }
+html[data-remote=tablet] .remote-bmf .remote-sq > .arow[hidden]::before { opacity: .45; }
+html[data-remote=tablet] .remote-bmf .remote-sq > .arow[hidden] > :not(.alabel) { visibility: hidden; }
+html[data-remote=tablet] .remote-bmf .remote-sq > .arow[hidden] > .alabel { opacity: .45; }
+html[data-remote=tablet] .remote-bmf .remote-sq .alabel { grid-column: 1 / -1; grid-row: 1; text-align: center; font-size: .68rem; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--dim); margin: 0; }
+html[data-remote=tablet] .remote-bmf .sqlrow > input { grid-column: 1; grid-row: 2; margin: 0 0 0 10px; min-width: 0; width: auto; position: relative; z-index: 1; }
+html[data-remote=tablet] .remote-bmf .sqlrow > .aval { grid-column: 2; grid-row: 2; margin-right: 10px; font-size: .76rem; position: relative; z-index: 1; }
+html[data-remote=tablet] .remote-bmf .tonerow > .remote-dd-auto { grid-column: 1 / -1 !important; grid-row: 2 !important; position: relative; z-index: 1; width: 100%; max-width: none; }
+html[data-remote=tablet] .remote-bmf .tonerow > .remote-dd-auto:has(+ button:not([hidden])) { grid-column: 1 !important; }
+html[data-remote=tablet] .remote-bmf .tonerow > button { grid-column: 2; grid-row: 2; height: 36px; position: relative; z-index: 1; }
+html[data-remote=tablet] .remote-bmf .tonerow .remote-ddbtn { height: 36px !important; min-height: 36px !important; }
+html[data-remote=tablet] .remote-bmf .dghint:not([hidden]) { grid-column: 1 / -1; }
+/* one look for every box (Band, the tuning step, Tone): centred text and the left mark like the other buttons; the Mode button stays red */
+html[data-remote=tablet] .rt-side .remote-dd-auto > .remote-ddbtn, html[data-remote=tablet] .rt-side .remote-dd > .remote-ddbtn {
+  text-align: center; justify-content: center; padding: 0 22px 0 22px !important; font-weight: 600; font-size: .84rem !important; }
+html[data-remote=tablet] .rt-side .remote-dd-auto > .remote-ddbtn::before { display: block; }
+html[data-remote=tablet] .rt-side :is(.remote-dd-auto, .remote-dd:not(.remote-dd-mode)) > .remote-ddbtn:not(:focus-visible) { border-color: var(--line2) !important; }
+/* Tuning step: one grid, one gap */
+html[data-remote=tablet] .rt-side .steprow { display: grid !important; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 6px !important; }
+html[data-remote=tablet] .rt-side .steprow > * { grid-column: span 3; width: auto !important; min-width: 0; margin: 0 !important; flex: none !important; }
+html[data-remote=tablet] .rt-side .steprow > :nth-child(n+6) { grid-column: span 5; }
+html[data-remote=tablet] .rt-side .steprow > [hidden] { display: none !important; }
+html[data-remote=tablet] .rt-side .steprow > .remote-dd-auto > .remote-ddbtn { height: 100% !important; width: 100%; }
+html[data-remote=tablet] .rt-side .steprow > .remote-dd-auto { padding: 0 !important; }
+html[data-remote=tablet] .rt-side .steprow { column-gap: 6px !important; row-gap: 6px !important; }
+
+/* ---- r25, tablets, FT8/FT4 (Jorge): a small title on top of every box (ftx.js wraps the label words in .ftl), the boxes and buttons
+   side by side on as few lines as fit, bottom-aligned, without narrowing them ---- */
+.ftx-tablet label.ftx-tl { display: inline-flex !important; flex-direction: column; align-items: stretch; gap: 2px; margin: 0; }
+.ftx-tablet label.ftx-tl > .ftl { font-size: .6rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); line-height: 1.1; white-space: nowrap; }
+.ftx-tablet label.ftx-tl > :is(input, select, .remote-dd) { width: auto; min-width: 0; }
+.ftx-tablet :is(.ftx-top, .ftx-tools, .ftx-ctl) { align-items: flex-end !important; row-gap: 8px; }
+.ftx-tablet .ftx-band { min-width: 150px; }
+.ftx-tablet #fs-call { width: 9ch; } .ftx-tablet #fs-grid { width: 7ch; } .ftx-tablet #fs-lvl, .ftx-tablet #fs-rep { width: 7ch; } .ftx-tablet #fx-txhz { width: 7ch; }
+.ftx-tablet #fx-dx { width: 12ch; }
+.ftx-tablet label.ftx-cmt { display: none !important; }
+.ftx-tablet :is(.ftx-top, .ftx-tools) { justify-content: flex-start !important; column-gap: 8px; }
+.ftx-tablet .ftx-tools > * { margin-left: 0 !important; }
+.ftx-tablet .ftx-tools > .ftx-timebox { margin-left: auto !important; }
+.ftx-tablet .ftx-band { min-width: 0; } .ftx-tablet #fx-band { width: 128px; }
+.ftx-tablet .ftx-tools > :is(button, #fx-log, #fx-erase) { height: 32px; min-height: 32px; align-self: flex-end; }
+.ftx-tablet #fx-log { align-items: center; justify-content: center; }
+.ftx-tablet :is(.ftx-top, .ftx-tools) { column-gap: 6px; }
+@media (max-width: 800px) { .ftx-tablet #fx-band { width: 116px; } .ftx-tablet #fx-txhz { width: 6ch; } .ftx-tablet .ftx-freq b { font-size: 1.35rem; } }
+
+/* ---- r25, tablets, Radio tab: the MHz box of the VFO tools drawn like the buttons beside it (same face, border, height, centred text) ---- */
+html[data-remote=tablet] .remote-vfot .vfob-ctl input { background: linear-gradient(180deg, var(--btn-top), var(--btn-bot)) !important; border: 1px solid var(--line2) !important;
+  border-radius: 6px; color: #fff; text-align: center; font-size: .84rem !important; font-weight: 600; padding: 0 6px !important; box-shadow: none; }
+html[data-remote=tablet] .remote-vfot .vfob-ctl input::placeholder { color: var(--dim); font-weight: 600; opacity: 1; }
+html[data-remote=tablet] .remote-vfot .vfob-ctl input:focus { border-color: var(--cyan, #2ad0e0) !important; outline: none; }
+
+/* ---- r26, tablets, Radio tab (Jorge): the MHz box the full height of the buttons beside it (an older input rule held it at 28px); Squelch
+   and Tone not drawn at all outside FM, their place kept empty so Band, Mode and everything under them stay still when FM shows them ---- */
+html[data-remote=tablet] .remote-vfot .vfob-ctl input { height: 36px !important; min-height: 36px !important; max-height: none !important; align-self: stretch; line-height: normal; }
+@media (orientation: landscape) { html[data-remote=tablet] .remote-vfot .vfob-ctl input { height: 38px !important; min-height: 38px !important; } }
+html[data-remote=tablet] .remote-bmf .remote-sq > .arow[hidden], html[data-remote=tablet] .remote-bmf .remote-sq > .arow[hidden]::before,
+html[data-remote=tablet] .remote-bmf .remote-sq > .arow[hidden] > * { visibility: hidden !important; }
+
+/* ---- r27 (Jorge): the Recorder's four buttons (REC, Play, Send, Recordings) all one width, on every remote layout; qth.html keeps its own ---- */
+html[data-remote] .recbar { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+html[data-remote] .recbar > button { width: auto !important; min-width: 0 !important; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 420px) { html[data-remote] .recbar { gap: 4px !important; } html[data-remote] .recbar > button { padding-left: 9px !important; padding-right: 1px !important; font-size: .68rem !important; } }
+
+/* ---- r28 (Jorge): open lists (Band, Mode, the tuning step, Tone and the rest) laid over the page by ddselect.js placePop(): above everything,
+   scrolling inside themselves with a finger or the wheel without dragging the page along ---- */
+html[data-remote] .remote-pop { overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; z-index: 1000; }
+html[data-remote] .remote-pop.up { box-shadow: 0 -8px 22px rgba(0,0,0,.6); }
+/* r28, tablets in portrait (Jorge): the frequency display a little shorter (was clamp(260px, 32dvh, 440px)) */
+@media (orientation: portrait) { html[data-remote=tablet] .rt-main > .vfopanels { height: clamp(240px, 27dvh, 370px) !important; } }
+
+/* ---- r29/r30, tablets in landscape (Jorge): the right column (Tuning step, VFO tools, Band / Mode, Recorder) at its normal button size;
+   the frequency box spans Tuning step + VFO tools + Band / Mode and the dial strip sits beside the Recorder, so both sides start and end
+   on the same line ---- */
+@media (orientation: landscape) {
+  html[data-remote=tablet] .app[data-tab=radio] [data-pane=vfo] { grid-template-areas: "fq tu" "fq vt" "fq bm" "st rc" !important;
+    grid-template-rows: auto auto auto auto !important; align-content: start !important; row-gap: 10px; }
+  html[data-remote=tablet] .rt-main > .vfopanels { height: auto !important; min-height: 0; align-self: stretch; }
+  html[data-remote=tablet] .rt-main > .strip { align-self: start; }
+  html[data-remote=tablet] .rt-side > .remote-rec { align-self: start; padding-top: 4px !important; padding-bottom: 5px !important; }   /* 64px, the dial strip's height */
+}
+
+/* ---- r31 (Jorge): radio offline shown as on the two-radio screen (qth.html): no long banner, a red "Radio Offline" in the middle of the
+   radio's top line, between its name and the speaker / microphone / power buttons (phones and tablets) ---- */
+html[data-remote] #offline { display: none !important; }
+html[data-remote] .radiobar .offtag:not([hidden]) { display: inline-block; margin: 0 auto; color: var(--red); font-weight: 700; font-size: .8rem;
+  letter-spacing: .04em; padding: 2px 8px; border: 1px solid var(--red); border-radius: 5px; white-space: nowrap; flex: none; }
+@media (max-width: 420px) { html[data-remote] .radiobar .offtag:not([hidden]) { font-size: .7rem; padding: 2px 5px; letter-spacing: .02em; } }
+/* the top line stays one line while offline, the tag in its exact middle; a long radio name is cut with "..." before it reaches the tag */
+html[data-remote] .radiobar:has(.offtag:not([hidden])) { flex-wrap: nowrap !important; position: relative; }
+html[data-remote] .radiobar .offtag:not([hidden]) { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0 !important; }
+html[data-remote] .radiobar:has(.offtag:not([hidden])) > .rtab { min-width: 0; max-width: calc(50% - 62px); }
+html[data-remote] .radiobar:has(.offtag:not([hidden])) > .rtab #model { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+html[data-remote] .radiobar:has(.offtag:not([hidden])) > .audbtns { margin-left: auto !important; }
+html[data-remote] .radiobar .rtab .dot { flex: none; }
+
+/* ---- r31, phones (Jorge): the tuning-step list box filled its cell short (its wrapper carried 2px / 8px of padding), so the gaps around
+   it looked wider than between the other buttons; it now fills its cell like them, with the same left mark (tablets were already so) ---- */
+html[data-remote] .block.tuning .steprow > .remote-dd-auto { padding: 0 !important; margin: 0 !important; align-self: stretch; }
+html[data-remote] .steprow > .remote-dd-auto > .remote-ddbtn { width: 100% !important; height: 100% !important; margin: 0 !important; box-sizing: border-box;
+  text-align: center; justify-content: center; padding: 0 2px 0 8px !important; }
+html[data-remote] .steprow > .remote-dd-auto > .remote-ddbtn::before { display: block; }
+
+/* ---- r32, tablets (Jorge): FreeDV tab, Switch on/off, FreeDV mode, Radio mode and Install / Reinstall RADE on one row of equal boxes,
+   each with a small title on top (portrait and landscape) ---- */
+html[data-remote=tablet] .fdv-ctl { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; align-items: end; }
+html[data-remote=tablet] .fdv-ctl:not(:has(> .fdv-cell #fdv-rade-install:not([hidden]))) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+html[data-remote=tablet] .fdv-ctl > * { order: 0 !important; grid-column: auto !important; min-width: 0; margin: 0 !important; }
+html[data-remote=tablet] .fdv-ctl > .fdv-cell:has(> [hidden]) { display: none; }
+html[data-remote=tablet] .fdv-cell, html[data-remote=tablet] .fdv-ctl > .remote-dd { display: flex; flex-direction: column; gap: 3px; }
+html[data-remote=tablet] :is(.fdv-cell, .fdv-ctl > .remote-dd) > .blabel { margin: 0; text-align: center; font-size: .68rem; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-remote=tablet] :is(.fdv-cell > button, .fdv-ctl > .remote-dd > .remote-ddbtn) { width: 100%; height: 36px !important; min-height: 36px !important; margin: 0 !important;
+  font-size: .84rem !important; text-align: center; justify-content: center; padding: 0 8px 0 14px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- r33/r34, computer screens (Jorge): remote.html with a mouse, 1280 px wide and 600 px high or more, holds the two-radio screen
+   with one radio at a time (qth.html?one=1, dual/one.js) in a frame that fills the page (remote/desk.js) ---- */
+html[data-desk-shell], html[data-desk-shell] body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: var(--bg); }
+.desk-frame { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+
+/* r41/r42 (Jorge): the SPE Expert amplifier on phones and tablets, Settings > Amp: the qth.html amp panel (dual/amp.js) in big,
+   easy-to-tap rows, under the Settings switch. */
+html[data-remote] .app [data-pane=amp] { display: none !important; }
+html[data-remote] .app[data-tab=settings][data-sub=amp] [data-pane=amp] { display: flex !important; grid-column: 1 / -1; grid-area: auto; }
+.remote-amp { flex-direction: column; gap: 12px; padding: 12px !important; border: 2px solid var(--outer-line) !important; border-radius: 6px; font-size: .95rem; }
+.remote-amp .amp-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.remote-amp .amp-logo { font: italic 900 1.6rem/1 system-ui, sans-serif; letter-spacing: .02em; color: #fff; background: #1565c0; padding: 4px 9px 3px; border-radius: 4px; }
+.remote-amp .amp-name { font-weight: 700; font-size: 1.05rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.remote-amp .amp-state { margin-left: auto; font-size: .8rem; font-weight: 700; letter-spacing: .05em; padding: 4px 8px; border-radius: 5px; border: 1px solid var(--line2); color: var(--dim); }
+.remote-amp.amp-operate .amp-state { color: var(--green); border-color: var(--green); }
+.remote-amp.amp-tx .amp-state { color: #fff; background: var(--red); border-color: var(--red); }
+.remote-amp .amp-meters { display: flex; flex-direction: column; gap: 10px; }
+.remote-amp .amp-meter { display: grid; grid-template-columns: 44px 1fr 70px; align-items: center; gap: 8px; }
+.remote-amp .amp-ml { font-size: .8rem; font-weight: 700; color: var(--dim); }
+.remote-amp .amp-bar { height: 16px; border-radius: 4px; background: var(--well); border: 1px solid var(--line2); overflow: hidden; }
+.remote-amp .amp-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #2fd3c6, #c9e04a 70%, #ff7a45); transition: width .25s; }
+.remote-amp .amp-bar i.amp-hi { background: #ff4f6d; }
+.remote-amp .amp-mv { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); font-size: 1rem; }
+.remote-amp .amp-row2, .remote-amp .amp-row3 { display: flex; gap: 8px; align-items: stretch; }
+.remote-amp .amp-row2 > *, .remote-amp .amp-row3 > * { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 6px; font-size: .95rem; white-space: nowrap; overflow: hidden; }
+.remote-amp button b { color: var(--seg-text); }
+.remote-amp .amp-band { display: flex; align-items: center; justify-content: center; border: 1px solid var(--line2); border-radius: 6px; background: var(--input); }
+.remote-amp .amp-band b { color: var(--text); font-weight: 700; }
+.remote-amp .amp-op.active { color: var(--green); font-weight: 700; }
+.remote-amp .amp-pwr { color: #111 !important; background: var(--green) !important; font-weight: 700; }
+.remote-amp:not(.amp-off) .amp-pwr { background: #d9534f !important; color: #fff !important; }
+.remote-amp .amp-nums { display: flex; gap: 8px; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.remote-amp .amp-nums span { flex: 1 1 0; display: flex; align-items: center; justify-content: center; height: 42px; border: 1px solid var(--line2); border-radius: 6px; background: var(--input); color: var(--text); }
+.remote-amp .amp-msg { font-size: .85rem; color: var(--dim); }
+.remote-amp .amp-msg:empty { display: none; }
+.remote-amp .amp-msg.amp-warn { color: #ffb347; } .remote-amp .amp-msg.amp-alarm { color: #ff4f6d; font-weight: 700; }
+.remote-amp.amp-off .amp-meters, .remote-amp.amp-off .amp-row2, .remote-amp.amp-off [data-k] { opacity: .45; }

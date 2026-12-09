@@ -1,4 +1,4 @@
-import { compactScreen, el, onCompactChange } from "../util.js";
+import { compactScreen, el, qthLook } from "../util.js";
 import { S_TICKS, dbToPos, levelColor, pct, powerColor, rawToDb, sColor, sText, swrColor } from "../meter-cal.js";
 
 // Segmented bar meter on <canvas>: coloured by position, fast attack, slow decay, peak marker.
@@ -69,7 +69,7 @@ class SegBar {
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, w, h);
     // the small TX meters (power/SWR/ALC/COMP) drop their scale numbers on phones: bar only, the label row above has the readout
-    const bare = !!this.root.closest(".txmhost") && window.matchMedia("(max-width: 699px)").matches;
+    const bare = !!this.root.closest(".txmhost") && (window.matchMedia("(max-width: 699px)").matches || qthLook());
     const fontPx = Math.max(10, Math.round(h * 0.28)), barH = bare ? h : Math.max(8, h - fontPx - 6), gap = 2, sw = (w - gap * (segs - 1)) / segs;
     for (let i = 0; i < segs; i++) {
       const f = (i + 0.5) / segs, lit = i / segs < this.cur;
@@ -156,25 +156,30 @@ class ArcMeter {
   }
 }
 
-// S-meter (receive). Lives inside the VFO-A panel. Wide screens show the segmented bar; phones and tablets the analog arc meter
-// (the CSS shows one of the two; only the one on screen is fed, and a resize across 1100 px swaps them).
+// S-meter (receive). Lives inside the VFO-A panel. Tablets (data-remote=tablet, as Radio Remote's remote page) show the analog arc
+// meter; phones and wide screens the segmented bar. A change between them rebuilds the page.
 export function createSMeter(host, ctx) {
+  if (qthLook()) {
+    const cal = ctx.S.ui?.meter || { alc_full: 50 };
+    const arc = new ArcMeter(host);
+    return {
+      update() {
+        const st = ctx.S.state, tx = !!st.tx;
+        const db = rawToDb(st.smeter || 0);
+        const po = st.rf_power_out !== undefined ? st.rf_power_out / 100 : (st.po_raw || 0) / 255;
+        const alc = pct(st.alc || 0, cal.alc_full) / 100;
+        arc.set(tx ? po : dbToPos(db), { tx, alc, text: tx ? `ALC ${Math.round(alc * 100)} %` : sText(db) });
+      },
+    };
+  }
   const bar = new SegBar(host, { label: "SIGNAL <small class=\"dim\">(approx. S scale)</small>", ticks: S_TICKS, colorAt: sColor, segs: 40, big: true });
-  const arc = new ArcMeter(host);
-  const cal = ctx.S.ui?.meter || { alc_full: 50 };
-  const update = () => {
-    const st = ctx.S.state, tx = !!st.tx, db = rawToDb(st.smeter || 0);
-    if (compactScreen()) {
-      const po = st.rf_power_out !== undefined ? st.rf_power_out / 100 : (st.po_raw || 0) / 255;
-      const alc = pct(st.alc || 0, cal.alc_full) / 100;
-      arc.set(tx ? po : dbToPos(db), { tx, alc, text: tx ? `ALC ${Math.round(alc * 100)} %` : sText(db) });
-    } else {
+  return {
+    update() {
+      const db = rawToDb(ctx.S.state.smeter || 0);
       bar.set(dbToPos(db), sText(db));
-      bar.root.classList.toggle("dimmed", tx);
-    }
+      bar.root.classList.toggle("dimmed", !!ctx.S.state.tx);
+    },
   };
-  onCompactChange(() => { bar.size(); update(); });
-  return { update };
 }
 
 // Transmit meters: power, SWR, ALC, COMP. Dimmed while receiving.
@@ -188,6 +193,7 @@ export function createTxMeters(host, ctx) {
   const swr = new SegBar(tx, { label: "SWR", small: true, segs: 24, colorAt: swrColor, ticks: [[0, "1"], [0.25, "1.5"], [0.5, "2"], [1, "3+"]] });
   const alc = new SegBar(tx, { label: "ALC", small: true, segs: 24, colorAt: levelColor, ticks: PCT_TICKS, holdMs: 700 });
   const comp = new SegBar(tx, { label: "COMP", small: true, segs: 24, colorAt: levelColor, ticks: PCT_TICKS });
+  po.root.dataset.m = "po"; swr.root.dataset.m = "swr"; alc.root.dataset.m = "alc"; comp.root.dataset.m = "comp";
   const f = ctx.S.caps.features;
   if (!f.swr_meter) swr.root.hidden = true;
   if (!f.alc_meter) alc.root.hidden = true;
