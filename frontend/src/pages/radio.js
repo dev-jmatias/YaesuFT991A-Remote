@@ -456,7 +456,7 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     const j8Ok = !!S.audio?.js8?.available;
     const screens = [fdOk && "freedv", fxOk && "ftx", svOk && "sstv", cwOk && "cw", rtOk && "rtty", j8Ok && "js8"].filter(Boolean);
     const tabs = remote ? TABS.filter(([k]) => k === "radio") : [...TABS];     // phones and tablets: Radio, Digital and Settings (Filters, Audio & Levels inside it)
-    const menuOk = !!S.caps?.features?.menu && !remote;                // the radio's menu is set up from the wide page
+    const menuOk = !!S.caps?.features?.menu;                           // the radio's menu: a tab on the old wide page, an entry in Settings on the remote layout
     $("layout").classList.toggle("has-fd", fdOk);
     if (fdOk) parts.push(createFreeDV(pane("freedv", ""), ctx));
     if (fxOk) parts.push(createFtx(pane("ftx", ""), ctx));
@@ -476,12 +476,20 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
         sw.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.s === k));
       };
       for (const [k, label] of SUBS) { const b = el(`<button type="button" data-s="${k}">${label}</button>`); b.onclick = () => pick(k); sw.append(b); }
+      if (menuOk) {                                                     // the radio's menu (EX settings): opened from Settings, Back returns here
+        const b = el(`<button type="button" data-s="menu" title="The radio's menu">Radio menu</button>`);
+        b.onclick = () => go("menu");
+        sw.append(b);
+        const back = el(`<div class="row remote-menuback"><button type="button" class="led">&#8592; Back to Settings</button></div>`);
+        back.querySelector("button").onclick = () => go("settings");
+        view.querySelector('[data-pane=menu]')?.prepend(back);
+      }
       sp.append(sw, topbar);
       $("layout").prepend(sp);                                           // the Settings sections come first in the page, so Filters / Audio & Levels sit under the switch
       pick(ui.sub || "general");
       tabs.push(["settings", "Settings"]);
     }
-    if (menuOk) tabs.push(["menu", "Menu"]);
+    if (menuOk) tabs.push(["menu", "Menu"]);                         // on the remote layout its tab button is hidden (see .tabs below); Settings opens it
     if (!screens.includes(ui.dig)) ui.dig = screens.includes(pref.get("digital", "")) ? pref.get("digital", "") : screens[0] || "";
     if (!tabs.some(([k]) => k === ui.tab || (ui.tab === "digital" && k.startsWith("dig:")))) ui.tab = "radio";
 
@@ -500,7 +508,7 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
       ui.tab = tab; ui.dig = dig;
       if (dig) pref.set("digital", dig);
       view.dataset.tab = tab; view.dataset.dig = dig;
-      nav.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x.dataset.t === tab || (tab === "digital" && x.dataset.t === `dig:${dig}`)));
+      nav.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x.dataset.t === tab || (tab === "digital" && x.dataset.t === `dig:${dig}`) || (remote && tab === "menu" && x.dataset.t === "settings")));
       view.querySelectorAll(".digsw button, .digbar button").forEach((x) => x.classList.toggle("active", x.dataset.d === dig));
       for (const [id, key] of [["ftxgo", "ftx"], ["sstvgo", "sstv"], ["cwgo", "cw"], ["rttygo", "rtty"], ["js8go", "js8"]]) {                 // the desktop layout's buttons
         const b = $(id), on = tab === "digital" && dig === key;
@@ -509,6 +517,7 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     };
     nav.replaceChildren(...tabs.map(([k, label]) => {
       const b = el(`<button data-t="${k}">${label}</button>`);
+      if (remote && k === "menu") b.hidden = true;
       b.onclick = () => (k.startsWith("dig:") ? go("digital", k.slice(4)) : go(k));
       return b;
     }));
@@ -521,7 +530,7 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
       $(id).hidden = !ok;
       $(id).onclick = () => { if (ui.tab === "digital" && ui.dig === key) go("radio"); else go("digital", key); };
     }
-    $("menugo").hidden = !menuOk;
+    $("menugo").hidden = !menuOk || remote;
     $("menugo").onclick = () => { go(ui.tab === "menu" ? "radio" : "menu"); $("menugo").textContent = ui.tab === "menu" ? "Back to radio" : "Menu"; };
     go(ui.tab, ui.dig);
 

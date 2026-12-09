@@ -13,7 +13,7 @@ const root = document.getElementById("app");
 // on its side or a tablet-size change rebuilds it (radio.js listens for "rr-remote-layout").
 const REMOTE_MAX = 1100, TABLET_PX = 700, TABLET_MIN_H = 500;
 const html = document.documentElement;
-const isRemote = () => window.innerWidth < REMOTE_MAX;
+const isRemote = () => true;      // Jorge, 9 Dec 2026: the tablet layout on wide screens too (this app is the one radio, as Radio Remote's remote page); REMOTE_MAX is no longer used
 const startedRemote = isRemote();
 function setDevice() {
   if (isRemote() !== startedRemote) { location.reload(); return; }

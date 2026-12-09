@@ -796,3 +796,7 @@ html[data-remote] .app[data-tab=settings][data-sub=amp] [data-pane=amp] { displa
 .remote-amp .amp-msg:empty { display: none; }
 .remote-amp .amp-msg.amp-warn { color: #ffb347; } .remote-amp .amp-msg.amp-alarm { color: #ff4f6d; font-weight: 700; }
 .remote-amp.amp-off .amp-meters, .remote-amp.amp-off .amp-row2, .remote-amp.amp-off [data-k] { opacity: .45; }
+/* FT991A: the FTDX101's MAIN / SUB receiver keys (MAIN RX TX, SUB RX TX) each fill one cell of the VFO tools grid, instead of spilling out of it */
+html[data-remote=tablet] .remote-vfot .vfob-ctl.dualctl .rxtxg { display: flex; gap: 4px; min-width: 0; padding: 0; border: 0; }
+html[data-remote=tablet] .remote-vfot .vfob-ctl.dualctl .rxtxg button.led { flex: 1 1 0; width: auto; min-width: 0 !important; padding-left: 8px !important; padding-right: 2px !important; }
+html[data-remote=tablet] .remote-vfot .vfob-ctl.dualctl .rxtxg button.led.selrx { flex: 1.6 1 0; }
