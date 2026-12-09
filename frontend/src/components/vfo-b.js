@@ -12,13 +12,16 @@ const fmt = (hz) => {
 export function createVfoB(host, ctx) {
   const f = ctx.S.caps.features;
   const dual = !!f.dual_receiver;                      // MAIN / SUB receivers: the copy / swap / split buttons mean something else here, so they are not offered
+  // FT-991A on phones and tablets (from Radio Remote): one A/B button like the radio's A/B key, each press swaps VFO A and VFO B (CAT "SV;").
+  // It stands in for A→B, B→A and A↔B, which the CSS hides on those screens; wide screens keep the three buttons and do not show it.
+  const swapKey = !dual && !f.vfo_select && ["ft991a", "mock"].includes(ctx.S.caps.model?.id);
   const root = el(`<div class="vfob">
     <div class="vfob-read">${f.vfo_select ? `<span class="vfosel" role="group" aria-label="The VFO the radio operates"><span class="vbadge" data-act="a" title="The radio's dial operates VFO A">A</span><span class="vbadge" data-act="b" title="The radio's dial operates VFO B (press the A/B key on the radio to change)">B</span></span> ` : ""}<span class="dim">${dual ? "SUB" : "VFO B"}</span> <b data-fb>-</b> <small class="dim">MHz</small>
       <span class="vfob-band dim" data-bb></span> <span class="vbadge split" data-splitpill hidden>SPLIT: TX on B</span></div>
     <div class="row vfob-ctl${dual ? " dualctl" : ""}">
       ${dual ? `<button class="led" data-swapms title="Swap the frequencies of the MAIN and SUB receivers (the modes stay as they are)">MAIN &#8596; SUB</button><span class="rxtx" role="group" aria-label="Receive and transmit receivers"><span class="rxtxg" role="group" aria-label="MAIN receiver"><button class="led sm selrx" data-sel="main" aria-pressed="false" title="Operate the MAIN receiver: the radio's dial and keys act on it">MAIN</button><button class="led sm" data-rx="main" aria-pressed="false" title="Listen to the MAIN receiver (on / off)">RX</button><button class="led sm txsel" data-tx="main" aria-pressed="false" title="Transmit on the MAIN receiver's frequency">TX</button></span><span class="rxtxg" role="group" aria-label="SUB receiver"><button class="led sm selrx" data-sel="sub" aria-pressed="false" title="Operate the SUB receiver: the radio's dial and keys act on it">SUB</button><button class="led sm" data-rx="sub" aria-pressed="false" title="Listen to the SUB receiver (on / off)">RX</button><button class="led sm txsel" data-tx="sub" aria-pressed="false" title="Transmit on the SUB receiver's frequency">TX</button></span></span>` : `<button class="led" data-op="a_to_b" title="Copy the A frequency to B">A &rarr; B</button>
       <button class="led" data-op="b_to_a" title="Copy the B frequency to A">B &rarr; A</button>
-      <button class="led" data-op="swap" title="Swap VFO A and B">A &#8596; B</button>`}
+      <button class="led" data-op="swap" title="Swap VFO A and B">A &#8596; B</button>${swapKey ? `<button class="led txab" data-op="swap" title="A/B: swap VFO A and VFO B (frequency and mode), like the radio's A/B key">A/B</button>` : ""}`}
       ${f.vfo_select ? `<button class="led" data-abkey title="Switch the VFO the radio operates, like the A/B key on the radio. The one in use is shown by the green ACTIVE badge.">A/B</button>` : ""}
       ${f.split ? `<button class="led" data-split title="Split: receive on A, transmit on B">Split</button>` : ""}
       ${f.quick_split ? `<button class="led" data-op="quick_split" title="Radio's quick split: sets B from A using the offset in radio menu 035 and turns split on">Quick split</button>` : ""}

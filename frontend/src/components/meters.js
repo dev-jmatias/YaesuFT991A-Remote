@@ -1,10 +1,11 @@
-import { el } from "../util.js";
+import { compactScreen, el, onCompactChange } from "../util.js";
 import { S_TICKS, dbToPos, levelColor, pct, powerColor, rawToDb, sColor, sText, swrColor } from "../meter-cal.js";
 
 // Segmented bar meter on <canvas>: coloured by position, fast attack, slow decay, peak marker.
 // The animation loop only runs while something is moving.
 class SegBar {
-  constructor(host, { label, ticks = [], colorAt, segs = 36, small = false, big = false }) {
+  constructor(host, { label, ticks = [], colorAt, segs = 36, small = false, big = false, holdMs = 0 }) {
+    this.holdMs = holdMs; this.held = 0; this.heldAt = 0; this.heldText = "";
     this.ticks = ticks; this.colorAt = colorAt; this.segs = segs;
     this.cur = 0; this.target = 0; this.peak = 0; this.peakAt = 0; this.raf = 0;
     this.root = el(`<div class="seg ${small ? "small" : ""} ${big ? "big" : ""}"><div class="seglbl"><span>${label}</span><b>-</b></div><canvas></canvas></div>`);
@@ -33,7 +34,16 @@ class SegBar {
 
   // frac: 0..1 position along the bar; text: readout
   set(frac, text) {
-    this.target = Math.max(0, Math.min(1, frac));
+    frac = Math.max(0, Math.min(1, frac));
+    // holdMs (phones and tablets): show the highest reading of the last holdMs, like a radio's own ALC/COMP meter. The app reads ALC only every
+    // few polls, so with speech most samples land between syllables; without the hold the bar sat a few segments under the radio's
+    // (FT-991A: radio 55 %, app about 44 %). Carried over from Radio Remote v186.
+    if (this.holdMs && compactScreen()) {
+      const now = performance.now();
+      if (frac >= this.held || now - this.heldAt > this.holdMs) { this.held = frac; this.heldAt = now; this.heldText = text; }
+      else { frac = this.held; text = this.heldText; }
+    }
+    this.target = frac;
     this.val.textContent = text;
     if (!this.raf) this.raf = requestAnimationFrame((t) => this.frame(t));
   }
@@ -82,16 +92,89 @@ class SegBar {
 
 const PCT_TICKS = [[0, "0"], [0.25, "25"], [0.5, "50"], [0.75, "75"], [1, "100%"]];
 
-// S-meter (receive). Lives inside the VFO-A panel.
+// Analog arc meter (phones and tablets, from Radio Remote's station screen): a needle that shows the signal while receiving and the
+// power out while transmitting, and an inner ALC arc that lights while transmitting. Drawn on a transparent canvas, like a moving-coil face.
+class ArcMeter {
+  constructor(host) {
+    this.cur = 0; this.target = 0; this.alc = 0; this.tx = false; this.raf = 0;
+    this.root = el(`<div class="arcmeter"><canvas aria-hidden="true"></canvas><span class="arc-read" role="status"></span></div>`);
+    host.append(this.root);
+    this.cv = this.root.querySelector("canvas");
+    this.read = this.root.querySelector(".arc-read");
+    new ResizeObserver(() => this.draw()).observe(this.cv);
+  }
+
+  set(pos, { tx, alc, text }) {
+    this.target = Math.max(0, Math.min(1, pos));
+    if (tx !== this.tx || Math.abs(alc - this.alc) > 0.001) { this.tx = tx; this.alc = alc; this.draw(); }
+    if (this.read.textContent !== text) this.read.textContent = text;
+    if (!this.raf) this.raf = requestAnimationFrame(() => this.frame());
+  }
+
+  frame() {                                                  // the needle swings up quickly and falls back slowly
+    this.raf = 0;
+    this.cur += (this.target - this.cur) * (this.target > this.cur ? 0.45 : 0.1);
+    this.draw();
+    if (Math.abs(this.cur - this.target) > 0.002 && !document.hidden) this.raf = requestAnimationFrame(() => this.frame());
+  }
+
+  draw() {
+    const dpr = window.devicePixelRatio || 1, W = this.cv.clientWidth, H = this.cv.clientHeight;
+    if (!W || !H) return;
+    if (this.cv.width !== Math.round(W * dpr) || this.cv.height !== Math.round(H * dpr)) { this.cv.width = Math.round(W * dpr); this.cv.height = Math.round(H * dpr); }
+    const c = this.cv.getContext("2d"), k = W / 178;            // geometry designed on a 178 x 112 face, scaled to the real size
+    c.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
+    c.clearRect(0, 0, 178, 112);
+    const cx = 84, cy = 152, R = 118, sp = 0.62, ang = (t) => -Math.PI / 2 - sp + 2 * sp * t, S9 = 0.6;
+    const ink = "#e3eaf8", red = "#ff4d4d", dim = "rgba(140,160,200,.45)";
+    c.lineCap = "round"; c.lineWidth = 2.5;
+    c.strokeStyle = ink; c.beginPath(); c.arc(cx, cy, R, ang(0), ang(S9)); c.stroke();
+    c.strokeStyle = red; c.beginPath(); c.arc(cx, cy, R, ang(S9), ang(1)); c.stroke();
+    c.font = '700 10px "Segoe UI", system-ui, sans-serif'; c.textAlign = "center"; c.textBaseline = "middle";
+    const tick = (t, len, lab, col, w) => {
+      const a = ang(t), x = Math.cos(a), y = Math.sin(a);
+      c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(cx + x * R, cy + y * R); c.lineTo(cx + x * (R + len), cy + y * (R + len)); c.stroke();
+      if (lab) { c.fillStyle = col; c.fillText(lab, cx + x * (R + 14), cy + y * (R + 14)); }
+    };
+    for (let v = 1; v <= 9; v++) tick((v / 9) * S9, v % 2 ? 6 : 4, v % 2 ? String(v) : "", ink, v % 2 ? 1.6 : 1.1);
+    tick(0, 6, "S", ink, 1.6);
+    [[20, "+20"], [40, "+40"], [60, "+60"]].forEach(([d, l]) => tick(S9 + (d / 60) * (1 - S9), 6, l, red, 1.6));
+    [10, 30, 50].forEach((d) => tick(S9 + (d / 60) * (1 - S9), 4, "", red, 1.1));
+    const Ra = R - 25, n = 16;                                                     // the ALC arc
+    c.lineCap = "butt"; c.lineWidth = 6;
+    for (let i = 0; i < n; i++) {
+      const on = this.tx && (i + 0.5) / n <= this.alc;
+      c.strokeStyle = on ? (i >= 11 ? "#ff4d4d" : i >= 8 ? "#ffb54a" : "#1fc4b4") : "rgba(120,140,190,.16)";
+      c.beginPath(); c.arc(cx, cy, Ra, ang(i / n + 0.008), ang((i + 1) / n - 0.008)); c.stroke();
+    }
+    c.font = "700 7px system-ui, sans-serif"; c.fillStyle = this.tx ? "#1fc4b4" : dim; c.fillText("ALC", cx, cy - Ra + 12);
+    const a = ang(this.cur);                                                       // the needle and its pivot
+    c.strokeStyle = "#ff3b3b"; c.lineWidth = 1.6; c.lineCap = "round";
+    const r0 = (cy - 113) / -Math.sin(a);                                          // the pivot sits below the face: the needle comes out from under the cover
+    c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); c.lineTo(cx + Math.cos(a) * (R + 4), cy + Math.sin(a) * (R + 4)); c.stroke();
+    c.fillStyle = "#2a3654"; c.beginPath(); c.ellipse(cx, 112, 34, 12, 0, Math.PI, 0); c.fill();
+  }
+}
+
+// S-meter (receive). Lives inside the VFO-A panel. Wide screens show the segmented bar; phones and tablets the analog arc meter
+// (the CSS shows one of the two; only the one on screen is fed, and a resize across 1100 px swaps them).
 export function createSMeter(host, ctx) {
   const bar = new SegBar(host, { label: "SIGNAL <small class=\"dim\">(approx. S scale)</small>", ticks: S_TICKS, colorAt: sColor, segs: 40, big: true });
-  return {
-    update() {
-      const db = rawToDb(ctx.S.state.smeter || 0);
+  const arc = new ArcMeter(host);
+  const cal = ctx.S.ui?.meter || { alc_full: 50 };
+  const update = () => {
+    const st = ctx.S.state, tx = !!st.tx, db = rawToDb(st.smeter || 0);
+    if (compactScreen()) {
+      const po = st.rf_power_out !== undefined ? st.rf_power_out / 100 : (st.po_raw || 0) / 255;
+      const alc = pct(st.alc || 0, cal.alc_full) / 100;
+      arc.set(tx ? po : dbToPos(db), { tx, alc, text: tx ? `ALC ${Math.round(alc * 100)} %` : sText(db) });
+    } else {
       bar.set(dbToPos(db), sText(db));
-      bar.root.classList.toggle("dimmed", !!ctx.S.state.tx);
-    },
+      bar.root.classList.toggle("dimmed", tx);
+    }
   };
+  onCompactChange(() => { bar.size(); update(); });
+  return { update };
 }
 
 // Transmit meters: power, SWR, ALC, COMP. Dimmed while receiving.
@@ -103,7 +186,7 @@ export function createTxMeters(host, ctx) {
   root.append(tx);
   const po = new SegBar(tx, { label: "Power", small: true, segs: 24, colorAt: powerColor, ticks: [[0, "0"], [0.5, "50"], [1, "100 W"]] });
   const swr = new SegBar(tx, { label: "SWR", small: true, segs: 24, colorAt: swrColor, ticks: [[0, "1"], [0.25, "1.5"], [0.5, "2"], [1, "3+"]] });
-  const alc = new SegBar(tx, { label: "ALC", small: true, segs: 24, colorAt: levelColor, ticks: PCT_TICKS });
+  const alc = new SegBar(tx, { label: "ALC", small: true, segs: 24, colorAt: levelColor, ticks: PCT_TICKS, holdMs: 700 });
   const comp = new SegBar(tx, { label: "COMP", small: true, segs: 24, colorAt: levelColor, ticks: PCT_TICKS });
   const f = ctx.S.caps.features;
   if (!f.swr_meter) swr.root.hidden = true;

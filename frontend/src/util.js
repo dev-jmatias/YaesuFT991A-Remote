@@ -25,3 +25,11 @@ export const pref = {
   get: (k, d) => { try { const v = localStorage.getItem("rr." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem("rr." + k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
 };
+
+// Phones and tablets (narrower than 1100 px) take the station look carried over from Radio Remote: the analog arc S-meter, the ALC
+// hold, boxed labels in Filters & DSP, the FT-991A A/B key and no x10 switch on the dial strip. Wide screens keep the classic look.
+// CSS does the same split with @media (max-width: 1099px); JS asks compactScreen() when it draws or reads a value.
+export const COMPACT_MQ = "(max-width: 1099px)";
+const compactMq = typeof matchMedia === "function" ? matchMedia(COMPACT_MQ) : null;
+export const compactScreen = () => !!compactMq?.matches;
+export const onCompactChange = (fn) => compactMq?.addEventListener?.("change", fn);
