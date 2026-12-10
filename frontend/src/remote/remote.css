@@ -1122,3 +1122,91 @@ html[data-desk2][data-remote=tablet] .rt-main > .strip, html[data-desk2][data-re
 html[data-desk2][data-remote=tablet] .app[data-tab=radio]:is(:not([data-side]), [data-side=""]) .layout { grid-template-areas: "rad dig" "rad ptt" !important; grid-template-rows: auto auto; row-gap: 8px; }
 html[data-desk2][data-remote=tablet] .app.app[data-tab=radio]:is(:not([data-side]), [data-side=""]) [data-pane=ptt] { display: block !important; grid-area: ptt !important; position: static !important; margin: 0 !important; }
 html[data-desk2][data-remote=tablet] .app.app[data-tab=radio]:is(:not([data-side]), [data-side=""]) .layout [data-pane=digidle].digidle { height: calc(var(--desk2-h) - var(--ptt-h, 90px) - 8px); }
+/* ---- live map and DX Cluster list (wide computers): the look of Radio Remote's map and cluster list (its dual.css), copied ---- */
+.lv-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lv-filter { flex: 0 1 280px; min-height: 32px; background: var(--input); border: 1px solid var(--line2); border-radius: 6px; padding: 2px 8px; }
+.lv-count { font-size: .8rem; color: var(--dim); }
+.lv-sp { flex: 1; }
+.lv-bar .btn { display: inline-flex; align-items: center; min-height: 32px; padding: 2px 12px; border: 1px solid var(--line2); border-radius: 6px; color: var(--btn-text); text-decoration: none; font-size: .88rem; }
+.lv-wrap { flex: 1; min-height: 0; overflow: auto; border-top: 1px solid var(--line-s); }
+.lv-table { width: 100%; border-collapse: collapse; font-size: .84rem; font-variant-numeric: tabular-nums; }
+.lv-table th { position: sticky; top: 0; background: var(--bg); text-align: left; color: var(--dim); font-weight: 500; font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; padding: 6px 6px; border-bottom: 1px solid var(--line); }
+.lv-table td { padding: 4px 6px; border-bottom: 1px solid var(--line-s); white-space: nowrap; }
+.lv-call { font-weight: 700; color: var(--text); }
+.lv-ok { color: var(--green); } .lv-bad { color: var(--red); } .lv-no { color: var(--dim); }
+.lv-del, .lv-edit { min-height: 24px; padding: 0 8px; font-size: .8rem; }
+.lv-table { table-layout: fixed; border-collapse: collapse; width: auto; }
+.lv-table th, .lv-table td { border: 1px solid var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-table th { position: sticky; top: 0; z-index: 1; background: var(--panel3); color: var(--seg-text); cursor: grab; user-select: none; padding: 6px 12px 6px 8px; }
+.lv-table th:active { cursor: grabbing; }
+.lv-table tbody tr:nth-child(odd) td { background: var(--panel); }
+.lv-table tbody tr:nth-child(even) td { background: var(--panel2); }
+.lv-table tbody tr:hover td { background: var(--panel3); }
+.lv-grip { position: absolute; top: 0; right: -3px; width: 7px; height: 100%; cursor: col-resize; z-index: 2; }
+.lv-grip:hover { background: rgba(var(--halo), .35); }
+.lv-table th.lv-dragging { opacity: .45; }
+.lv-table th.lv-dropto { box-shadow: inset 3px 0 0 var(--cyan); }
+.lv-table td.lv-qrz, .lv-table td.lv-clublog, .lv-table td.lv-lotw { text-align: center; }
+.lv-bar { flex-wrap: nowrap; }
+.lv-bar .lv-filter { flex: 0 1 240px; min-width: 120px; }
+.lv-bar button, .lv-bar .btn { min-height: 30px; height: 30px; padding: 0 10px 0 14px; font-size: .8rem; white-space: nowrap; }
+.lv-bar .lv-count { white-space: nowrap; }
+.lv-bar select { height: 30px; min-height: 30px; background: var(--input); border: 1px solid var(--line2); border-radius: 6px; padding: 0 6px; font-size: .8rem; }
+.lm-chk { display: inline-flex; align-items: center; gap: 4px; font-size: .8rem; color: var(--text); white-space: nowrap; }
+.lm-sp { flex: 1; }
+.lm-status { font-size: .75rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lm-map { position: relative; background: #0c1219; }
+.lm-map.leaflet-container { background: #0c1219; }
+.lm-map.leaflet-container { font: inherit; font-size: .75rem; }
+.lm-map .leaflet-control-attribution { background: rgba(8, 9, 11, .7); color: #8a93a0; font-size: .62rem; }
+.lm-map .leaflet-control-attribution a { color: #a9b3c1; }
+.lm-map .leaflet-bar a { background: #15181d; color: #d7dde6; border-color: #2a2f37; }
+.lm-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; background: rgba(8, 9, 11, .75); border: 1px solid #2a2f37; border-radius: 6px; padding: 4px 8px; color: #d7dde6; max-width: 60vw; }
+.lm-legend:empty { display: none; }
+.lm-legend i { background: var(--c); display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+.lm-tip { background: #15181d; color: #e6ebf2; border: 1px solid #2f3540; font-size: .78rem; }
+.lm-tip .dim { color: #8a93a0; }
+.lm-nomap { padding: 12px; }
+.dx-bar select { min-height: 32px; background: var(--input); border: 1px solid var(--line2); border-radius: 6px; color: var(--text); }
+.dx-status { font-size: .78rem; color: var(--dim); } .dx-status.dx-live { color: var(--green); } .dx-status.dx-offline { color: var(--red); }
+.dx-row { cursor: pointer; }
+.dx-row:hover td, .dx-row:focus td { background: var(--panel3); }
+.dx-f { font-weight: 600; }
+.dx-c { color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
+/* v115: Band, Mode and Spotter as narrow as their text; the comment takes all the width left */
+.dx-table th.dx-n, .dx-table td.dx-n { width: 1%; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+.dx-table th.dx-c, .dx-table td.dx-c { width: 100%; min-width: 220px; max-width: none; white-space: normal; }
+.dx-band-chip { display: inline-block; min-width: 38px; text-align: center; border: 1px solid var(--c); color: var(--c); border-radius: 4px; padding: 0 4px; font-size: .74rem; }
+.dx-empty { padding: 10px; }
+.dx-table { width: 100%; table-layout: auto; }
+.dx-table td { overflow: visible; }
+.dx-status { white-space: nowrap; }
+.lm-flowcanvas { position: absolute; left: 0; top: 0; pointer-events: none; }
+.lm-label span { display: inline-block; white-space: nowrap; font-weight: 700; font-size: .72rem; line-height: 1; color: #fff; background: rgba(8, 10, 14, .78);
+  border: 1px solid var(--c); border-radius: 3px; padding: 2px 4px; cursor: pointer; text-shadow: 0 1px 1px #000; }
+.lm-ver { font-size: .65rem; color: var(--dim); border: 1px solid var(--line2); border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+.lm-centre a { font-size: 18px; line-height: 30px; }
+.leaflet-container img.rr-seam-r { clip-path: inset(0 1px 0 0); }
+.leaflet-container img.rr-seam-l { width: 258px !important; margin-left: -2px; clip-path: inset(0 0 0 1px); }
+.leaflet-container img.rr-seam-l.rr-seam-r { width: 259px !important; clip-path: inset(0 1px); }   /* zoom 0: one tile is the whole world */
+/* ---- wide computers (Jorge, 10 Dec 2026): Radio Remote's live map in the right-hand column of the Radio screen (above the PTT bar),
+   the DX Cluster list as a screen of its own (DX Cluster key), and Settings as a pop-up window over the page ---- */
+html .app.app .layout [data-pane=dxc].dxc { display: none !important; }
+html .setback, html .remote-subs > .setclose { display: none !important; }
+html[data-desk2][data-remote=tablet] .app.app[data-tab=radio]:is(:not([data-side]), [data-side=""]) .layout [data-pane=digidle].digidle { display: flex !important; flex-direction: column; padding: 8px 10px 10px; }
+html[data-desk2] [data-pane=digidle] .lmwrap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+html[data-desk2] [data-pane=digidle] .lm-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 32px; }
+html[data-desk2] [data-pane=digidle] .lm-title { font-weight: 700; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); margin-right: 4px; }
+html[data-desk2] [data-pane=digidle] .lm-bar select { height: 30px; min-height: 30px; background: var(--input); border: 1px solid var(--line2); border-radius: 6px; color: var(--text); padding: 0 6px; font-size: .8rem; }
+html[data-desk2] [data-pane=digidle] .lm-box { flex: 1 1 auto; min-height: 200px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line2); }
+html[data-desk2][data-remote=tablet] .app.app[data-tab=radio][data-side=dx] .layout [data-pane=dxc].dxc { display: flex !important; flex-direction: column; grid-area: dig !important; box-sizing: border-box;
+  height: var(--desk2-h); margin: 0 !important; min-width: 0; padding: 8px 10px 10px; }
+html[data-desk2] [data-pane=dxc] .dxwrap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+html[data-desk2] [data-pane=dxc] .dx-filter { min-height: 30px; color: var(--text); }
+html[data-desk2] [data-pane=dxc] .lv-table td { padding: 5px 8px; }
+/* Settings as a pop-up window: the page's Settings content in a box over a dimmed page, Close / Esc / a click beside it go back */
+html[data-desk2][data-remote=tablet] .app[data-modal=settings] .layout { position: fixed !important; z-index: 40; top: 34px; left: 0; right: 0; margin: 0 auto !important;
+  width: min(1120px, calc(100vw - 80px)); max-height: calc(100dvh - var(--tabs-h, 56px) - 60px); min-height: 0 !important; overflow-y: auto; box-sizing: border-box;
+  padding: 14px 16px 16px !important; background: var(--bg); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 24px 70px rgba(0, 0, 0, .7); }
+html[data-desk2][data-remote=tablet] .app[data-modal=settings] > .setback { display: block !important; position: fixed; left: 0; right: 0; top: 0; bottom: var(--tabs-h, 56px); z-index: 39; background: rgba(0, 0, 0, .6); }
+html[data-desk2][data-remote=tablet] .app[data-modal=settings] .remote-subs > .setclose { display: inline-flex !important; align-items: center; margin-left: auto; padding: 0 14px; }

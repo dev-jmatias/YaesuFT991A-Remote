@@ -71,6 +71,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     # FT8 / FT4 (the FT8/FT4 tab; see ftx_engine.py and audio/ftx.py). callsign / grid_square are sent in the messages (callsign empty = the FreeDV Reporter callsign);
     # tx_freq_hz = the audio frequency of our transmissions; tx_level_db = level of the tones sent to the radio (keep the ALC at zero); max_tx_repeats = how many times the
     # same message is repeated unanswered before transmitting stops by itself; cq_only = list only CQ calls; clock_check = warn when the Pi's clock is not synchronised.
+    "dxcluster": {"enabled": True, "host": "dxc.ve7cc.net", "port": 23, "callsign": "", "same_continent": True},      # DX Cluster key (wide computers)
     "ftx": {"mode": "FT8", "callsign": "", "grid_square": "", "tx_freq_hz": 1500, "tx_level_db": -6.0, "max_tx_repeats": 6, "cq_only": False, "clock_check": True},
     # Uploading logged FT8/FT4 contacts (see uploaders.py). Credentials stay in this file (readable by the service only) and are never shown again in the web page.
     # auto_* = upload a contact as soon as it is logged. clublog_api = the application key Club Log issues to a program.
@@ -166,6 +167,15 @@ def validate(cfg: dict) -> dict:
         raise ConfigError("logging.level invalid")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,38}/[A-Za-z0-9._-]{1,100}", cfg["updates"]["repo"]):
         raise ConfigError("updates.repo must look like owner/name")
+    dx = cfg["dxcluster"]
+    if not re.fullmatch(r"[A-Za-z0-9.-]{1,100}", str(dx["host"])):
+        raise ConfigError("dxcluster.host must be a host name such as dxc.ve7cc.net")
+    if isinstance(dx["port"], bool) or not isinstance(dx["port"], int) or not 1 <= dx["port"] <= 65535:
+        raise ConfigError("dxcluster.port must be 1..65535")
+    if not re.fullmatch(r"[A-Za-z0-9/]{0,15}", str(dx["callsign"])):
+        raise ConfigError("dxcluster.callsign: at most 15 letters, digits or /")
+    if not isinstance(dx.get("enabled", True), bool) or not isinstance(dx.get("same_continent", True), bool):
+        raise ConfigError("dxcluster.enabled and dxcluster.same_continent must be true or false")
     rp = cfg["reporter"]
     if rp["callsign"] and not re.fullmatch(r"[A-Za-z0-9/]{3,15}", rp["callsign"]):
         raise ConfigError("reporter.callsign: 3 to 15 letters, digits or /")

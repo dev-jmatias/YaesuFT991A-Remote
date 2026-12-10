@@ -16,6 +16,7 @@ import { createRtty } from "../components/rtty.js";
 import { createMenu } from "../components/menu.js";
 import { createJs8 } from "../components/js8.js";
 import { helpTips } from "../components/helptip.js";
+import { bandOfMhz, createClusterView, createLiveMap, createSpots, ensureLeaflet } from "../components/livemap.js";
 import { createMemoryButtons } from "../components/memories.js";
 import { createTuner } from "../tuner.js";
 import { el, fmtStep, pref } from "../util.js";
@@ -55,6 +56,8 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
   let savedLock = false;
   try { savedLock = localStorage.getItem("rr.pttLock") === "1"; } catch { /* storage blocked: unlocked */ }
   const ui = { step: 1000, tab: "radio", dig: "", coarse: false, pttLock: savedLock };
+  // wide computers: the live map (Radio screen, right-hand column) and the DX Cluster list; built once, kept across rebuilds of the page
+  const live = { spots: null, mapEl: null, map: null, mapP: null, dxEl: null, dx: null };
   let parts = [], audio = null, abort = null, wake = null;
   const view = el(`<div class="app" data-tab="radio">
       <header class="topbar">
@@ -436,6 +439,8 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     // tablets (Jorge, 10 Dec 2026: "on tablets move the digital tabs for the botton nav bar, removing single digital tab"): each digital
     // screen is a button of its own in the bottom bar, between Radio and Settings; go() shows them only on a tablet that is not the desktop
     if (remote) for (const k of screens) tabs.push(["dig:" + k, DIGITAL[k][0]]);
+    // wide computers (Jorge, 10 Dec 2026: "also make a tab for dx cluster"): the DX cluster's spots in the right-hand column
+    if (remote) tabs.push(["dig:dx", "DX Cluster"]);
     if (remote) {                                                       // phones and tablets: the top bar's buttons live in a Settings tab
       const sp = pane("settings", "", "remote-settings");
       const SUBS = [["general", "General"], ["filters", "Filters"], ["audio", "Audio & Levels"]];
@@ -454,6 +459,14 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
         b.onclick = () => { ui.sub = "menu"; view.dataset.sub = "menu"; sw.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b)); go("menu"); };
         view.querySelector('[data-pane=menu]')?.prepend(el(`<h2>Radio menu</h2>`));
       }
+      // wide computers: Settings is a pop-up window; Close (or Esc, or a click beside it) goes back
+      const closeSet = () => { const [t, d] = ui.back || ["radio", ""]; ui.go?.(t, d); };
+      const xb = el(`<button type="button" class="led setclose" title="Close Settings (Esc)">Close</button>`);
+      xb.onclick = () => { closeSet(); };
+      sw.append(xb);
+      if (!view.querySelector(".setback")) view.append(el(`<div class="setback" aria-hidden="true"></div>`));
+      view.querySelector(".setback").onclick = () => { closeSet(); };
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && view.dataset.modal && !document.querySelector("dialog[open], .sheet:not([hidden])")) closeSet(); }, { signal: ctx.signal });
       sp.append(sw, topbar);
       $("layout").prepend(sp);                                           // the Settings sections come first in the page, so Filters / Audio & Levels sit under the switch
       pick(ui.tab === "menu" ? "menu" : ui.sub && ui.sub !== "menu" ? ui.sub : "general");
@@ -466,8 +479,40 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     // Tab bar. A screen is a tab, or (Digital) one of the digital screens; entering and leaving a digital screen retunes the radio: the old screen puts things back before the new one takes over.
     const nav = view.querySelector(".tabs");
     const screenOf = (tab, dig) => (tab === "digital" ? dig : tab);
+    const radioBands = () => { const b = bandOfMhz((S.state.frequency || 0) / 1e6); return b ? [b] : []; };
+    // a click on a spot (map or list): the radio to its frequency, and to its mode when the spot names one this radio has
+    const onSpot = (sp) => {
+      if (S.user.role === "viewer") { toast("Viewers cannot tune the radio"); return; }
+      const m = sp.mode === "CW" ? "CW-U" : sp.mode === "SSB" ? (sp.mhz < 10 ? "LSB" : "USB") : ["FT8", "FT4", "RTTY", "PSK", "JS8"].includes(sp.mode) ? "DATA-U" : "";
+      send("set_frequency", { hz: Math.round(sp.mhz * 1e6) });
+      if (m && (S.caps.modes || []).includes(m) && S.state.mode !== m) send("set_mode", { mode: m });
+      toast(`${sp.dx}: ${sp.mhz} MHz${m ? " " + m : ""}`);
+    };
+    const liveShow = (mapOn, dxOn) => {
+      live.spots ??= createSpots();
+      const idle = view.querySelector("[data-pane=digidle]"), dxp = view.querySelector("[data-pane=dxc]");
+      if (mapOn && idle) {
+        if (!live.mapEl) {
+          live.mapEl = el(`<div class="lmwrap"><div class="lm-bar"></div><div class="lm-box"></div></div>`);
+          live.mapP = ensureLeaflet().then(() => {
+            live.map = createLiveMap(live.mapEl.querySelector(".lm-bar"), live.mapEl.querySelector(".lm-box"), { spots: live.spots, radioBands, onSpot });
+          }).catch((e) => { live.mapEl.querySelector(".lm-box").textContent = e.message; });
+        }
+        if (live.mapEl.parentElement !== idle) idle.replaceChildren(live.mapEl);
+        live.mapP.then(() => { if (view.dataset.tab === "radio" && !view.dataset.side) { live.map?.show(); live.map?.invalidate(); } });
+      } else live.map?.hide();
+      if (dxOn && dxp) {
+        if (!live.dxEl) { live.dxEl = el(`<div class="dxwrap"></div>`); live.dx = createClusterView(live.dxEl, { spots: live.spots, radioBands, onSpot }); }
+        if (live.dxEl.parentElement !== dxp) dxp.replaceChildren(live.dxEl);
+        live.dx.show();
+      } else live.dx?.hide();
+    };
     const go = (tab, dig = ui.dig) => {
-      const from = screenOf(ui.tab, ui.dig), to = screenOf(tab, dig);
+      // wide computers: Settings is a pop-up over the screen it was opened from, so opening it leaves that screen as it is (no retune,
+      // the digital mode keeps its state) and closing it counts as leaving that screen, not Settings
+      const wideNow = isDesk() && document.documentElement.hasAttribute("data-desk2"), pop = (t) => t === "settings" || t === "menu";
+      const under = wideNow && pop(ui.tab) && ui.back ? ui.back : [ui.tab, ui.dig];
+      const from = screenOf(under[0], under[1]), to = wideNow && pop(tab) ? from : screenOf(tab, dig);
       // Leaving a digital screen for another digital one switches the old mode off (they share the radio and the audio). Leaving it for the Radio tab or the Menu does not: a running mode
       // keeps running and the operator switches it off on its own screen.
       if (from !== to) ui.hooks = (ui.hooks || Promise.resolve()).then(async () => {
@@ -479,7 +524,7 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
         if (kept && !DIGITAL[to]) toast(`${DIGITAL[from][0]} is still running. Switch it off on its own screen when you are done.`);
       });
       ui.tab = tab; ui.dig = dig;
-      if (dig) pref.set("digital", dig);
+      if (dig && DIGITAL[dig]) pref.set("digital", dig);
       // computers: no Digital tab. The digital switch sits at the top of the Radio tab; picking a screen shows it in the radio's place
       // (the same as entering the Digital tab, with the same retune) and "Radio" in the switch, or the Radio tab, comes back.
       const desk = isDesk();
@@ -495,8 +540,14 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
       nav.querySelectorAll("button").forEach((x) => {
         if (x.dataset.t === "digital") x.hidden = desk || tabNav;
         if (x.dataset.t.startsWith("dig:")) x.hidden = !tabNav;
+        if (x.dataset.t === "dig:dx") x.hidden = !two;                    // the DX Cluster key: wide computers only
         x.classList.toggle("active", x.dataset.t === tab || (tab === "digital" && x.dataset.t === `dig:${dig}`) || (remote && tab === "menu" && x.dataset.t === "settings") || (desk && !two && tab === "digital" && x.dataset.t === "radio"));
       });
+      // wide computers: Settings (and the radio's menu) open as a pop-up window over the page (Jorge, 10 Dec 2026: "on settings, make it
+      // like a pop up modal, because it is too large on desktop mode"); closing it goes back to the screen it was opened from
+      if (tab !== "settings" && tab !== "menu") ui.back = [tab, dig];
+      view.dataset.modal = two && (tab === "settings" || tab === "menu") ? "settings" : "";
+      liveShow(two && view.dataset.tab === "radio" && !view.dataset.side, two && view.dataset.side === "dx");
       view.querySelectorAll(".digsw button, .digbar button").forEach((x) => x.classList.toggle("active", x.dataset.d === (tab === "digital" ? dig : desk ? "" : dig)));
       for (const [id, key] of [["ftxgo", "ftx"], ["sstvgo", "sstv"], ["cwgo", "cw"], ["rttygo", "rtty"], ["js8go", "js8"]]) {                 // the desktop layout's buttons
         const b = $(id), on = tab === "digital" && dig === key;
@@ -527,6 +578,7 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
       const idle = pane("digidle", "", "digidle");
       idle.innerHTML = `<h3 class="blabel">Digital modes</h3><p>Pick a mode in the bar at the bottom: its screen opens here, with the radio still on the left.</p><p class="dim">Click the lit mode again to close it.</p>`;
     }
+    if (remote) pane("dxc", "", "dxc");                                  // wide computers: the DX Cluster list (see liveShow)
     $("digbar").replaceChildren(...swButtons());
     $("digbar").hidden = !screens.length;
     for (const [id, key, ok] of [["ftxgo", "ftx", fxOk], ["sstvgo", "sstv", svOk], ["cwgo", "cw", cwOk], ["rttygo", "rtty", rtOk], ["js8go", "js8", j8Ok]]) {

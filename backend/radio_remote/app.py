@@ -21,7 +21,7 @@ from aiohttp import WSMsgType, web
 from . import __version__, admin, logs, sdnotify, updates
 from .audio.service import AudioService, AudioUnavailable
 from .auth import AuthStore, Session
-from .common import (COOKIE, K_AUDIO, K_AUTH, K_CFG, K_CFGPATH, K_DRIVER, K_GUARD, K_HUB, K_FTX, K_QSOLOG, K_PSK, K_REPORTER, K_RESTART, K_SESSION, K_SSTV, K_CW, K_RTTY, K_MENU, K_JS8,
+from .common import (COOKIE, K_AUDIO, K_AUTH, K_CFG, K_CFGPATH, K_DRIVER, K_GUARD, K_HUB, K_FTX, K_QSOLOG, K_LIVEMAP, K_PSK, K_REPORTER, K_RESTART, K_SESSION, K_SSTV, K_CW, K_RTTY, K_MENU, K_JS8,
                      K_RIGCTL, K_STARTED, K_UPDATES, CommandError, client_ip, is_https, read_json)
 from .lease import ControlLease, LeaseError
 from .radio import controls
@@ -931,7 +931,7 @@ async def security_headers(request, handler):
     resp.headers.setdefault("Permissions-Policy", "camera=(), geolocation=(), microphone=(self)")
     resp.headers.setdefault(
         "Content-Security-Policy",
-        "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:; "
+        "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data: https://server.arcgisonline.com; "
         "style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     )
     if is_https(request):
@@ -1359,6 +1359,44 @@ async def ftx_info(request):
     return web.json_response(st)
 
 
+# ------------------------------------------------------------------ live map and DX Cluster (wide computers; as in Radio Remote)
+def _bands(request) -> set[str]:
+    from .livemap import BANDS
+    return {b for b in request.query.get("bands", "").split(",") if b in BANDS}
+
+
+async def livemap_reports(request):
+    """Who hears whom right now (PSK Reporter's live feed) on the bands asked for, newest first; the feed runs while the page asks."""
+    from .livemap import grid_to_latlon
+    feed = request.app[K_LIVEMAP][0]
+    cfg = request.app[K_CFG]
+    call, grid = config.ftx_callsign(cfg), config.ftx_grid(cfg)
+    mine = call if request.query.get("mine") == "1" else ""
+    feed.want(_bands(request), call)
+    try:
+        minutes = min(max(float(request.query.get("minutes", 15)), 1), 10)
+    except ValueError:
+        minutes = 10
+    return web.json_response({"status": feed.status, "home": {"call": call, "grid": grid, "ll": grid_to_latlon(grid)},
+                              "reports": feed.recent(_bands(request), minutes, 600, mine)})
+
+
+async def dxcluster_spots(request):
+    """The DX cluster's latest spots (the cluster connection runs while the page asks)."""
+    dx = request.app[K_LIVEMAP][1]
+    dx.want()
+    spots, cont = dx.recent(_bands(request), 400), ""
+    cfg = request.app[K_CFG]
+    if cfg["dxcluster"].get("same_continent", True) and request.query.get("all") != "1":
+        # only spots made by stations on this station's continent: what is heard from here, not from the other side of the world
+        from . import cty
+        mine = cty.info(cfg["dxcluster"].get("callsign") or config.ftx_callsign(cfg) or "")
+        cont = (mine or {}).get("continent", "")
+        if cont:
+            spots = [s for s in spots if ((cty.info(s["spotter"].split("-")[0]) or {}).get("continent") == cont)]
+    return web.json_response({"status": dx.status, "message": dx.message, "continent": cont, "spots": spots[:300]})
+
+
 def _operator(request):
     if request[K_SESSION].role == "viewer":
         raise web.HTTPForbidden(text="viewers cannot change the log")
@@ -1709,6 +1747,12 @@ def create_app(cfg: dict, driver: RadioDriver | None = None, auth: AuthStore | N
         app[K_MENU] = app[K_HUB].menu = menu_mod.MenuService(driver, guard, app[K_HUB]._broadcast, lambda ev, detail: auth.audit(ev, None, None, detail), menu_mod.MenuDef(menu_mod.load(menu_model)))
     app[K_JS8] = app[K_HUB].js8 = js8_engine = Js8Engine(lambda: app[K_CFG], audio, app[K_HUB]._broadcast, lambda: driver.state.get("frequency") or 0, guard, lambda cid: cid in app[K_HUB].clients, driver)
     app[K_QSOLOG] = QsoLog(Path(cfg["storage"]["data_dir"]) / "ftx_log.jsonl")
+    from .livemap import PskFeed, DxCluster
+
+    async def _offline(*a, **k):                       # the tests never reach PSK Reporter or a real cluster
+        raise OSError("no network in tests")
+    net = _offline if os.environ.get("RADIO_REMOTE_TESTING") else None
+    app[K_LIVEMAP] = (PskFeed(open_conn=net), DxCluster(lambda: app[K_CFG], lambda: config.ftx_callsign(app[K_CFG]), open_conn=net))
     app[K_FTX] = app[K_HUB].ftx = ftx_engine = FtxEngine(lambda: app[K_CFG], audio, app[K_HUB]._broadcast, lambda: driver.state.get("frequency") or 0, guard,
                                                           lambda cid: cid in app[K_HUB].clients)
 
@@ -1730,6 +1774,8 @@ def create_app(cfg: dict, driver: RadioDriver | None = None, auth: AuthStore | N
             app[K_UPDATES].start()
 
     async def on_stop(app):
+        for x in app[K_LIVEMAP]:
+            await x.stop()
         await app[K_UPDATES].stop()
         app[K_HUB].cancel_mic_reset()
         await rigctl.stop()
@@ -1792,6 +1838,8 @@ def create_app(cfg: dict, driver: RadioDriver | None = None, auth: AuthStore | N
     app.router.add_post(r"/api/sstv/images/{name:[a-z0-9.-]+}/delete", sstv_image_delete)
     app.router.add_post("/api/sstv/tx", sstv_tx)
     app.router.add_get("/api/ftx", ftx_info)
+    app.router.add_get("/api/livemap", livemap_reports)
+    app.router.add_get("/api/dxcluster", dxcluster_spots)
     app.router.add_get("/api/ftx/log", ftx_log_list)
     app.router.add_get("/api/ftx/worked", ftx_worked)
     app.router.add_post("/api/ftx/log", ftx_log_add)
