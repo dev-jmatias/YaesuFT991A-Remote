@@ -15,6 +15,7 @@ import { createCw } from "../components/cw.js";
 import { createRtty } from "../components/rtty.js";
 import { createMenu } from "../components/menu.js";
 import { createJs8 } from "../components/js8.js";
+import { helpTips } from "../components/helptip.js";
 import { createMemoryButtons } from "../components/memories.js";
 import { createTuner } from "../tuner.js";
 import { el, fmtStep, pref } from "../util.js";
@@ -466,6 +467,7 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     if (cwOk) parts.push(createCw(pane("cw", ""), ctx));
     if (rtOk) parts.push(createRtty(pane("rtty", ""), ctx));
     if (j8Ok) parts.push(createJs8(pane("js8", ""), ctx));
+    helpTips(view);                                                   // the digital screens' help text behind (i) keys
     if (menuOk) parts.push(createMenu(pane("menu", ""), ctx));
     const sw = screens.length ? pane("digsw", "", "digsw") : null;
     if (screens.length) tabs.push(["digital", "Digital"]);            // the Digital tab on every screen (phones, tablets and wide screens)

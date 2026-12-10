@@ -820,3 +820,39 @@ html[data-remote=tablet] .arcmeter canvas { min-width: min(100%, 180px); }
 html[data-desk][data-remote=tablet] .app[data-tab=radio] [data-pane=vfo] { grid-template-rows: auto auto minmax(0, 1fr) auto !important; align-content: stretch !important; }
 html[data-desk][data-remote=tablet] .rt-side > .remote-bmf { align-self: stretch; }
 html[data-desk][data-remote=tablet] .rt-main > .strip { height: 84px; }
+
+/* ---- The digital screens, tidied (Jorge, 10 Dec 2026): help text behind (i) keys (components/helptip.js), and one size and look for
+   every button, drop-down and text box, as the Radio page's keys (the LED mark on the left included) ---- */
+.tipbody:not(.open) { display: none !important; }
+.tipbody.open { display: block; margin: 6px 0; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 8px; background: rgba(20, 30, 52, .92);
+  color: var(--txt, #d8e2f4); font: 400 13px/1.4 system-ui, sans-serif; text-transform: none; letter-spacing: normal; white-space: normal; }
+button.tipi { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; min-width: 22px; padding: 0 !important; margin: 0 6px;
+  border-radius: 50%; border: 1px solid var(--line2); background: transparent; color: var(--dim, #8fa0c0); font: italic 700 13px/1 Georgia, serif;
+  text-transform: none; letter-spacing: 0; vertical-align: middle; cursor: help; }
+button.tipi[aria-expanded=true] { color: #fff; border-color: var(--accent, #1fc4b4); }
+button.tipi::before { display: none !important; }
+html[data-remote] :is([data-pane=freedv], [data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8], [data-pane=digsw])
+  button:not(.tipi):not(.fdv-c):not(.js8-call):not(.sstv-open):not(.fdv-tune-btn) {
+  position: relative; box-sizing: border-box; height: 36px; min-height: 36px; border-radius: 8px; font-size: 14px; line-height: 1.1; }
+html[data-remote] :is([data-pane=freedv], [data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8])
+  button:not(.tipi):not(.fdv-c):not(.js8-call):not(.sstv-open):not(.fdv-tune-btn):not(.remote-ddbtn) { padding: 0 6px 0 13px !important; }
+html[data-remote=phone] :is([data-pane=freedv], [data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8]) button:not(.tipi):not(.fdv-c) { font-size: 13px; }
+html[data-remote] .app [data-pane=digsw].digsw > button { padding-left: 10px !important; padding-right: 2px !important; }
+html[data-remote=phone] .app [data-pane=digsw].digsw > button { font-size: 12.5px; }
+button.tipi[hidden] { display: none !important; }
+html[data-remote] :is([data-pane=freedv], [data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8])
+  button:not(.led):not(.tipi):not(.fdv-c):not(.js8-call):not(.sstv-open):not(.fdv-tune-btn):not(.remote-ddbtn)::before {
+  content: ""; position: absolute; left: 5px; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--led-off); }
+html[data-remote] :is([data-pane=freedv], [data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8])
+  :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select) { box-sizing: border-box; height: 36px; min-height: 36px; border-radius: 8px; }
+html[data-remote] :is([data-pane=freedv], [data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8]) button.fdv-c { min-height: 44px; border-radius: 8px; }
+/* the mode switch row: one even row of keys, same as the Radio page's */
+html[data-remote] .app .digsw { gap: 6px; }
+html[data-remote] .app .digsw > button { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-remote] :is(#fdv-add, #fdv-save) { min-height: 36px; }
+html[data-remote] button.tipi { height: 22px !important; min-height: 22px !important; width: 22px !important; }
+/* phones: narrow keys keep their whole label */
+html[data-remote=phone] :is([data-pane=freedv], [data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8])
+  button:not(.tipi):not(.fdv-c):not(.js8-call):not(.sstv-open):not(.fdv-tune-btn):not(.remote-ddbtn) { padding: 0 3px 0 10px !important; }
+html[data-remote=phone] .app [data-pane=digsw].digsw > button { font-size: 12px; padding-left: 8px !important; padding-right: 1px !important; letter-spacing: -.1px; }
+html[data-remote=phone] [data-pane=freedv] :is(button[data-df], #fdv-again) { font-size: 12px !important; padding: 0 2px 0 9px !important; letter-spacing: -.2px; }

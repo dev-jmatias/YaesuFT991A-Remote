@@ -44,7 +44,7 @@ export function createCw(host, ctx) {
     <h3 class="blabel">Received <span class="ftx-hb"><button type="button" class="ftx-clear" id="cw-copy" title="Copy the text">Copy</button><button type="button" class="ftx-clear" id="cw-clear" title="Clear the text (for everybody on this radio)">Clear</button></span></h3>
     <div class="cw-text" id="cw-text" role="log" aria-live="off" tabindex="0" aria-label="Decoded Morse"></div>
     <section class="cw-send" id="cw-sendbox" hidden>
-      <h3 class="blabel">Send <span class="dim" id="cw-sendinfo"></span></h3>
+      <h3 class="blabel">Send <span class="dim helptext" id="cw-sendinfo"></span></h3>
       <p class="ftx-notice" id="cw-sendnote" hidden></p>
       <div class="row cw-ctl">
         <input id="cw-in" class="cw-in" maxlength="400" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type what to send, then Send (Enter)" aria-label="Text to send as CW">

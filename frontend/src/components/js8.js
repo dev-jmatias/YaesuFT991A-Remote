@@ -56,7 +56,7 @@ export function createJs8(host, ctx) {
       </section>
     </div>
     <section class="cw-send" id="j8-sendbox">
-      <h3 class="blabel">Send <span class="dim" id="j8-sendinfo"></span></h3>
+      <h3 class="blabel">Send <span class="dim helptext" id="j8-sendinfo"></span></h3>
       <p class="ftx-notice" id="j8-sendnote" hidden></p>
       <div class="row cw-ctl">
         <label>To <input id="j8-to" class="js8-to" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="callsign or @ALLCALL" aria-label="Station the message is for"></label>

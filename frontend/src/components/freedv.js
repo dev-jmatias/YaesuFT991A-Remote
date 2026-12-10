@@ -24,6 +24,9 @@ export function createFreeDV(host, ctx) {
   const root = el(`<div class="fdv">
     <h2>FreeDV</h2>
     <div class="fdv-status" aria-live="polite"><i class="dot" id="fdv-dot"></i><span id="fdv-text">FreeDV is off</span></div>
+    <p class="dim fdv-help helptext" data-tip-at="#fdv-text">Receive: switch FreeDV on, tune the signal until the status says it is locked, the speech is played in your browser. Transmit: arm the microphone
+      (microphone button), hold PTT and talk; the Pi turns your voice into modem tones. Keep the radio's ALC barely moving (lower the level above if it moves a lot) and the speech
+      processor off. Details in the manual (FreeDV).</p>
     <div class="fdv-heard dim" id="fdv-heard" hidden></div>
     <div class="fdv-tune" id="fdv-tune">
       <canvas id="fdv-spec" height="72" aria-label="Spectrum of the received audio"></canvas>
@@ -57,13 +60,13 @@ export function createFreeDV(host, ctx) {
       <span class="dim" id="fdv-lvnote"></span>
       <label class="chk" id="fdv-test-row" hidden title="While this is ticked the PTT button sends a steady 1500 Hz tone at this level (for up to 15 s) instead of your voice.">
         <input type="checkbox" id="fdv-test"> Level test: the PTT button sends a steady tone instead of my voice</label>
-      <p class="dim fdv-note" id="fdv-test-note" hidden>Use a dummy load or a free frequency. Hold the PTT button and raise the level above until the radio's <b>ALC</b> just starts to move,
+      <p class="dim fdv-note helptext" id="fdv-test-note" hidden>Use a dummy load or a free frequency. Hold the PTT button and raise the level above until the radio's <b>ALC</b> just starts to move,
         then lower it a step: more is not better, an overdriven signal is distorted. The <b>power (PO)</b> should then be close to the radio's set power (the tone reads about 2 dB higher than the voice signal).
         The tone stops by itself after 15 seconds. Untick this when you are done.</p></div>
     <label class="chk fdv-autow" id="fdv-autow-row" hidden title="RADE V1 needs about 1500 Hz of audio (750 to 2250 Hz). A radio in a narrow filter (a DATA mode starts at 500 Hz on an FT-991A) can never decode it. With this on, a too-narrow filter is opened to about 2000 Hz (DATA modes) or 2400 Hz (USB/LSB) when FreeDV is switched on or the mode changes.">
       <input type="checkbox" id="fdv-autow"> Open the radio's filter automatically</label>
     <details class="fdv-edit" id="fdv-repset" hidden><summary>FreeDV Reporter settings</summary>
-      <p class="dim">Announce this station on <b>qso.freedv.org</b> while FreeDV is on (callsign, grid square, frequency, mode, whether you are transmitting) and list who else is on the air.
+      <p class="dim helptext">Announce this station on <b>qso.freedv.org</b> while FreeDV is on (callsign, grid square, frequency, mode, whether you are transmitting) and list who else is on the air.
         Off by default. <b>Your callsign and grid square are shown publicly on that site.</b> The Pi connects only while FreeDV is switched on.</p>
       <label class="chk"><input type="checkbox" id="rp-enabled"> Switch the link to FreeDV Reporter on</label>
       <label class="chk"><input type="checkbox" id="rp-announce"> Announce this station</label>
@@ -79,11 +82,8 @@ export function createFreeDV(host, ctx) {
     <details class="fdv-edit" id="fdv-edit" hidden><summary>Edit the channel list</summary>
       <div id="fdv-rows"></div>
       <div class="row"><button type="button" id="fdv-add">Add a channel</button><button type="button" id="fdv-save" class="active">Save the list</button></div>
-      <p class="dim">Frequency in MHz (the dial frequency). Below 10 MHz the radio is put in LSB, above in USB.</p>
+      <p class="dim helptext">Frequency in MHz (the dial frequency). Below 10 MHz the radio is put in LSB, above in USB.</p>
     </details>
-    <p class="dim fdv-help">Receive: switch FreeDV on, tune the signal until the status says it is locked, the speech is played in your browser. Transmit: arm the microphone
-      (microphone button), hold PTT and talk; the Pi turns your voice into modem tones. Keep the radio's ALC barely moving (lower the level above if it moves a lot) and the speech
-      processor off. Details in the manual (FreeDV).</p>
   </div>`);
   host.append(root);
   const $ = (id) => root.querySelector("#" + id);

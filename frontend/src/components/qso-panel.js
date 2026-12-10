@@ -13,7 +13,7 @@ export function createQsoPanel(host, ctx, { mode, defaultRst = "599" }) {
   const viewer = S.user.role === "viewer";
   let rows = [], tOn = null, logging = false;
   const root = el(`<section class="qsop">
-    <h3 class="blabel">Log a contact <span class="dim" id="qp-hint"></span></h3>
+    <h3 class="blabel">Log a contact <span class="dim helptext" id="qp-hint"></span></h3>
     <div class="row qsop-form">
       <label>Call <input id="qp-call" class="qsop-call" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Callsign of the other station"></label>
       <label>RST sent <input id="qp-rs" class="qsop-rst" maxlength="4" autocomplete="off" aria-label="Report you sent"></label>

@@ -69,7 +69,7 @@ export function createFtx(host, ctx) {
     <div class="ftx-scale"><span>0</span><span>500</span><span>1000</span><span>1500</span><span>2000</span><span>2500</span><span>3000 Hz</span></div>
     <div class="row ftx-wfbar">
       <label>TX <input id="fx-txhz" inputmode="numeric" size="5" aria-label="Transmit audio frequency in Hz"> Hz</label>
-      <span class="dim">tap a callsign to select it (again to call it), or the waterfall to move TX</span>
+      <span class="dim helptext">tap a callsign to select it (again to call it), or the waterfall to move TX</span>
       <button type="button" id="fx-log">Log QSO</button><button type="button" id="fx-erase">Erase</button>
       <label class="ftx-cmt" title="Your own comment for the next contact logged (sent to the log, QRZ and eQSL). Empty = the automatic one: mode, report sent and received, e.g. FT8 Sent: +06 Rcvd: +01.">Comment <input id="fx-comment" maxlength="80" size="26" placeholder="auto: FT8 Sent: +06 Rcvd: +01" autocomplete="off"></label>
       <label class="chk"><input type="checkbox" id="fx-hold"> Hold TX frequency</label>

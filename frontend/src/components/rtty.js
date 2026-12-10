@@ -46,7 +46,7 @@ export function createRtty(host, ctx) {
     <h3 class="blabel">Received <span class="ftx-hb"><button type="button" class="ftx-clear" id="rt-copy" title="Copy the text">Copy</button><button type="button" class="ftx-clear" id="rt-clear" title="Clear the text (for everybody on this radio)">Clear</button></span></h3>
     <div class="cw-text" id="rt-text" role="log" aria-live="off" tabindex="0" aria-label="Decoded RTTY"></div>
     <section class="cw-send" id="rt-sendbox">
-      <h3 class="blabel">Send <span class="dim" id="rt-sendinfo"></span></h3>
+      <h3 class="blabel">Send <span class="dim helptext" id="rt-sendinfo"></span></h3>
       <p class="ftx-notice" id="rt-sendnote" hidden></p>
       <div class="row cw-ctl">
         <input id="rt-in" class="cw-in" maxlength="400" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type what to send, then Send (Enter)" aria-label="Text to send as RTTY">
