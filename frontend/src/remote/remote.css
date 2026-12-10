@@ -879,3 +879,60 @@ html[data-remote=phone] [data-pane=menu] .menu-top label:has(#mn-g) { flex: 1 1 
 html[data-remote=tablet] .app.tabnav [data-pane=digsw] { display: none !important; }
 html[data-remote=tablet] .app.tabnav .tabs { display: flex; flex-wrap: nowrap; gap: 6px; }
 html[data-remote=tablet] .app.tabnav .tabs > button:not([hidden]) { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Settings > Audio & Levels as the other Settings sections (Jorge, 10 Dec 2026: "same style as others with boxes and buttons"): every
+   row name in a box with the LED mark, like Filters' row keys; buttons, drop-downs and boxes 36 px; the device note behind an (i) key */
+html[data-remote] :is([data-pane=levels], [data-pane=audio]) .arow { grid-template-columns: 150px minmax(0, 1fr) 48px; gap: 4px 10px; min-height: 44px; padding: 4px 0; }
+html[data-remote=phone] :is([data-pane=levels], [data-pane=audio]) .arow { grid-template-columns: 118px minmax(0, 1fr) 40px; gap: 4px 8px; }
+html[data-remote] :is([data-pane=levels], [data-pane=audio]) .arow > .alabel:not(:empty) {
+  position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 6px 0 16px; border: 1px solid var(--line2);
+  border-radius: 6px; background: linear-gradient(180deg, var(--btn-top), var(--btn-bot)); color: var(--text); font-size: .84rem; overflow: hidden; }
+html[data-remote=phone] :is([data-pane=levels], [data-pane=audio]) .arow > .alabel:not(:empty) { font-size: .76rem; padding-left: 13px; }
+html[data-remote] :is([data-pane=levels], [data-pane=audio]) .arow > .alabel:not(:empty)::before {
+  content: ""; position: absolute; left: 5px; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--led-off); }
+html[data-remote] [data-pane=audio] .alabel > #a-outl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-remote] [data-pane=audio] .alabel button.tipi { flex: 0 0 auto; margin-left: auto; }
+html[data-remote] [data-pane=audio] .arow:has(#a-devnote:not(.open)) { display: none; }
+html[data-remote] [data-pane=audio] #a-devnote.open { grid-column: 1 / -1; }
+html[data-remote] :is([data-pane=levels], [data-pane=audio]) :is(select, input:not([type=checkbox]):not([type=radio]):not([type=range])) {
+  box-sizing: border-box; height: 36px !important; min-height: 36px !important; border-radius: 6px; font-size: .82rem; }
+html[data-remote] :is([data-pane=levels], [data-pane=audio]) button:not(.tipi) {
+  position: relative; box-sizing: border-box; height: 36px !important; min-height: 36px !important; border-radius: 6px; font-size: .82rem; padding: 0 10px 0 16px !important; }
+html[data-remote] :is([data-pane=levels], [data-pane=audio]) button:not(.tipi):not(.led)::before {
+  content: ""; position: absolute; left: 5px; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--led-off); }
+html[data-remote] [data-pane=audio] .eqhead { gap: 6px; flex-wrap: wrap; align-items: center; }
+html[data-remote] [data-pane=audio] .eqcard :is(label.chk, .audio-opts label) { min-height: 36px; display: inline-flex; align-items: center; gap: 6px; }
+html[data-remote] [data-pane=audio] .audio-opts label { min-height: 36px; }
+html[data-remote] [data-pane=audio] .audio-opts input, html[data-remote] [data-pane=audio] .eqcard input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--cyan, #2ad0e0); }
+
+/* phones: the digital mode switch with smaller keys and type, so every name fits whole on one row from 360 px (Jorge, 10 Dec 2026) */
+html[data-remote=phone] .app [data-pane=digsw].digsw { gap: 4px; }
+html[data-remote=phone] .app [data-pane=digsw].digsw > button { height: 30px !important; min-height: 30px !important; font-size: 11px !important; letter-spacing: -.2px;
+  padding: 0 1px 0 8px !important; border-radius: 7px; text-overflow: clip; }
+html[data-remote=phone] .app [data-pane=digsw].digsw > button::before { left: 3px !important; width: 2px !important; }
+html[data-remote=phone] :is([data-pane=levels], [data-pane=audio]) .arow { grid-template-columns: 138px minmax(0, 1fr) 36px; gap: 4px 6px; }
+html[data-remote=phone] :is([data-pane=levels], [data-pane=audio]) .arow > .alabel:not(:empty) { font-size: 12px; letter-spacing: -.15px; padding: 0 4px 0 12px; white-space: nowrap; }
+
+/* FT8/FT4 decode colours as Radio Remote's FT8/FT4 screen (WSJT-X's highlighting), on phones, tablets and the desktop (Jorge, 10 Dec 2026) */
+.ftx-wsjt .ftx-row.cq, .ftx-legend .cq { --fc: #66ff66; } .ftx-wsjt .ftx-row.n-callb, .ftx-legend .n-callb { --fc: #99ffff; } .ftx-wsjt .ftx-row.n-call, .ftx-legend .n-call { --fc: #00ffff; }
+.ftx-wsjt .ftx-row.n-gridb, .ftx-legend .n-gridb { --fc: #ffcc99; } .ftx-wsjt .ftx-row.n-grid, .ftx-legend .n-grid { --fc: #ff8000; } .ftx-wsjt .ftx-row.n-dxccb, .ftx-legend .n-dxccb { --fc: #ffaaff; }
+.ftx-wsjt .ftx-row.n-dxcc, .ftx-legend .n-dxcc { --fc: #ff00ff; } .ftx-wsjt .ftx-row.me, .ftx-legend .me { --fc: #ff6666; } .ftx-wsjt .ftx-row.tx, .ftx-legend .tx { --fc: #ffff00; }
+.ftx-wsjt .ftx-row:is(.cq, .me, .tx, [class*="n-"]) { background: color-mix(in srgb, var(--fc) 16%, transparent); border: 1px solid color-mix(in srgb, var(--fc) 60%, transparent);
+  border-radius: 4px; margin: 1px 2px; padding-left: 8px; }
+.ftx-wsjt .ftx-row:is(.cq, .me, .tx, [class*="n-"]) .t { color: var(--fc); font-weight: 700; }
+.ftx-wsjt .ftx-row:is(.cq, .me, .tx, [class*="n-"]) :is(.s, .d, .f) { color: var(--text); }
+.ftx-wsjt .ftx-row:is(.cq, .me, .tx, [class*="n-"]):hover { background: color-mix(in srgb, var(--fc) 28%, transparent); }
+.ftx-wsjt .ftx-row.tx .s { color: var(--fc); }
+.ftx-legend { position: fixed; z-index: 50; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 6px; padding: 8px; width: 380px;
+  background: var(--panel, #0b1220); border: 1px solid var(--line-s, #22314d); border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+.ftx-legend[hidden] { display: none; }
+.ftx-legend b { grid-column: 1 / -1; font-size: .74rem; }
+.ftx-legend span { display: flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 4px; font-size: .68rem; font-weight: 700; color: var(--fc); white-space: nowrap;
+  background: color-mix(in srgb, var(--fc) 16%, transparent); border: 1px solid color-mix(in srgb, var(--fc) 60%, transparent); }
+.ftx-legend small { grid-column: 1 / -1; color: var(--dim); font-size: .62rem; }
+.ftx-wsjt .ftx-wfbar .ftx-colbtn { flex: 0 0 auto; }
+html[data-remote] .ftx-wsjt button.ftx-colbtn { height: 28px !important; min-height: 28px !important; font-size: 12px !important; padding: 0 8px 0 12px !important; margin-right: 4px; }
+@media (max-width: 374px) {
+  html[data-remote=phone] .app [data-pane=digsw].digsw { gap: 3px; }
+  html[data-remote=phone] .app [data-pane=digsw].digsw > button { font-size: 10.5px !important; letter-spacing: -.3px; padding: 0 0 0 7px !important; }
+}

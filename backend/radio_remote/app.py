@@ -1369,6 +1369,30 @@ async def ftx_log_list(request):
     return web.json_response({"log": request.app[K_QSOLOG].recent(300), "total": len(request.app[K_QSOLOG].items)})
 
 
+async def ftx_worked(request):
+    """What the log has already worked, for the FT8/FT4 decode colours (as WSJT-X marks new DXCC, grids and calls): callsigns, countries
+    (named as the decodes name them, from the country files) and 4-character grids, on any band and on the band of ?mhz=."""
+    from . import cty
+    from .qsolog import band_of
+    try:
+        band = band_of(float(request.query.get("mhz", "0")))
+    except ValueError:
+        band = ""
+    out = {k: set() for k in ("calls", "countries", "grids", "calls_band", "countries_band", "grids_band")}
+    for q in request.app[K_QSOLOG].items:
+        call = (q.get("call") or "").upper()
+        if not call:
+            continue
+        here = bool(band) and q.get("band") == band
+        c, g = cty.country(call), (q.get("gridsquare") or "")[:4].upper()
+        for k, v in (("calls", call), ("countries", c), ("grids", g)):
+            if v:
+                out[k].add(v)
+                if here:
+                    out[k + "_band"].add(v)
+    return web.json_response({"band": band, **{k: sorted(v) for k, v in out.items()}})
+
+
 async def ftx_log_adif(request):
     ids = request.query.get("id")
     body = request.app[K_QSOLOG].adif(__version__, ids.split(",") if ids else None)
@@ -1769,6 +1793,7 @@ def create_app(cfg: dict, driver: RadioDriver | None = None, auth: AuthStore | N
     app.router.add_post("/api/sstv/tx", sstv_tx)
     app.router.add_get("/api/ftx", ftx_info)
     app.router.add_get("/api/ftx/log", ftx_log_list)
+    app.router.add_get("/api/ftx/worked", ftx_worked)
     app.router.add_post("/api/ftx/log", ftx_log_add)
     app.router.add_get("/api/ftx/log.adi", ftx_log_adif)
     app.router.add_post("/api/ftx/log/{id:[0-9a-f]+}/delete", ftx_log_delete)

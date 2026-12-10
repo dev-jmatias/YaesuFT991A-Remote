@@ -150,3 +150,15 @@ async def test_only_the_page_that_has_control_can_log(make_app, ftx):
     assert r.status == 403                                                   # not an open page of this user
     assert (await (await client.get("/api/ftx/log")).json())["total"] == 2
     await close_all(root)
+
+
+async def test_what_the_log_has_worked_for_the_decode_colours(make_app, ftx):
+    client = await make_app()
+    root = await admin_user(client)
+    assert (await client.post("/api/ftx/log", json=QSO, headers=root.h)).status == 201
+    w = await (await client.get("/api/ftx/worked?mhz=14.074")).json()
+    assert w["band"] == "20m" and w["calls"] == ["K1ABC"] and w["calls_band"] == ["K1ABC"] and w["grids_band"] == ["FN42"]
+    assert w["countries"] and w["countries"] == w["countries_band"]
+    w = await (await client.get("/api/ftx/worked?mhz=7.074")).json()
+    assert w["band"] == "40m" and w["calls"] == ["K1ABC"] and w["calls_band"] == [] and w["grids_band"] == [] and w["countries_band"] == []
+    await close_all(root)

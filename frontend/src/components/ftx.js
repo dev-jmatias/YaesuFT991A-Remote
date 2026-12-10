@@ -105,6 +105,44 @@ export function createFtx(host, ctx) {
   host.append(root);
   const $ = (id) => root.querySelector("#" + id);
   const my = () => (info.settings.callsign || "").toUpperCase();
+  // WSJT-X's decode colours on phones, tablets and the desktop (as Radio Remote's FT8/FT4 screen, Jorge 10 Dec 2026): a CQ that is a new
+  // country (DXCC), a new country on this band, a new grid, a new grid on this band, a new callsign, a new callsign on this band, worked
+  // before (plain CQ green); calls to me red, what I transmit yellow. "New" is checked against the whole log (/api/ftx/worked).
+  const rich = !!document.documentElement.dataset.remote;
+  if (rich) root.classList.add("ftx-wsjt");
+  let worked = null, workedBand = "";
+  async function loadWorked() {
+    try {
+      const w = await api(`/api/ftx/worked?mhz=${(S.state.frequency || 0) / 1e6}`);
+      worked = Object.fromEntries(["calls", "countries", "grids", "calls_band", "countries_band", "grids_band"].map((k) => [k, new Set(w[k] || [])]));
+      workedBand = w.band || "";
+    } catch { /* not available */ }
+  }
+  const news = (m, it) => {
+    if (!rich || !worked || m.kind !== "cq" || !m.from || m.from === my()) return "";
+    const c = it.c || "", g = (gridOf(m) || "").slice(0, 4).toUpperCase();
+    if (c && !worked.countries.has(c)) return "n-dxcc";
+    if (c && !worked.countries_band.has(c)) return "n-dxccb";
+    if (g && !worked.grids.has(g)) return "n-grid";
+    if (g && !worked.grids_band.has(g)) return "n-gridb";
+    if (!worked.calls.has(m.from)) return "n-call";
+    if (!worked.calls_band.has(m.from)) return "n-callb";
+    return "";
+  };
+  if (rich) {                                                       // "Colours" beside "CQ only": what the decode colours mean
+    const legend = el(`<div class="ftx-legend" hidden role="dialog" aria-label="Decode colours"><b>Decode colours (as WSJT-X)</b>
+      ${[["cq", "CQ"], ["me", "Message to me"], ["tx", "What I transmit"], ["n-dxcc", "New country (DXCC)"], ["n-dxccb", "New country on this band"],
+         ["n-grid", "New grid"], ["n-gridb", "New grid on this band"], ["n-call", "New callsign"], ["n-callb", "New callsign on this band"]]
+        .map(([c, t]) => `<span class="${c}">${t}</span>`).join("")}
+      <small>New country, grid and callsign are checked on CQ lines against the whole log. Worked before: plain CQ green.</small></div>`);
+    const colBtn = el(`<button type="button" class="ftx-colbtn" aria-expanded="false" title="What the decode colours mean">Colours</button>`);
+    colBtn.onclick = (e) => { e.stopPropagation(); legend.hidden = !legend.hidden; if (!legend.hidden) { const r = colBtn.getBoundingClientRect(); legend.style.top = r.bottom + 4 + "px"; legend.style.left = Math.max(4, Math.min(r.left, innerWidth - 388)) + "px"; } colBtn.setAttribute("aria-expanded", String(!legend.hidden)); colBtn.classList.toggle("active", !legend.hidden); };
+    document.addEventListener("click", (e) => { if (!legend.hidden && !legend.contains(e.target) && e.target !== colBtn) { legend.hidden = true; colBtn.setAttribute("aria-expanded", "false"); colBtn.classList.remove("active"); } }, { signal });
+    root.querySelector("#fx-cqonly").closest("label").after(colBtn);              // beside "CQ only", over the decodes it explains
+    root.append(legend);
+    const wt = setInterval(() => { if (!root.isConnected) { clearInterval(wt); return; } loadWorked(); }, 60000);                // a contact logged elsewhere, a band change
+    const bt = setInterval(() => { if (!root.isConnected) { clearInterval(bt); return; } const b = bandOf(info.mode, S.state.frequency)?.name || ""; if (worked && b && b !== workedBand) loadWorked(); }, 3000);
+  }
   const grid4 = () => (info.settings.grid_square || "").toUpperCase().slice(0, 4);
   const dataMode = () => { const m = S.caps?.modes || []; return m.find((x) => /^(DATA|PKT).*-?U/i.test(x) && !/FM/i.test(x)) || m.find((x) => x === "USB") || "USB"; };      // the radio's own name for data-USB
   const slotLen = () => (info.mode === "FT4" ? 7.5 : 15);
@@ -164,7 +202,7 @@ export function createFtx(host, ctx) {
   const isMine = (text) => { const m = parseMessage(text); return !!my() && ((m.to && m.to === my()) || (m.kind === "cq" && m.from === my())); };
   function rowOf(it, rec, mine = false) {
     const m = parseMessage(it.text);
-    const cls = ["ftx-row", m.kind === "cq" ? "cq" : "", m.to && m.to === my() ? "me" : "", mine ? "tx" : ""].join(" ").trim();
+    const cls = ["ftx-row", m.kind === "cq" ? "cq" : "", m.to && m.to === my() ? "me" : "", mine ? "tx" : "", mine ? "" : news(m, it)].filter(Boolean).join(" ");
     const r = el(`<div class="${cls}"><span class="s">${mine ? "TX" : String(it.snr).padStart(3, " ")}</span><span class="d">${mine ? "" : (it.dt >= 0 ? "+" : "") + it.dt.toFixed(1)}</span><span class="f">${it.f}</span><span class="t">${esc(it.text)}</span>${it.c ? `<span class="c" title="Country">${esc(it.c)}</span>` : ""}</div>`);
     r.dataset.text = it.text; r.dataset.snr = it.snr; r.dataset.f = it.f; r.dataset.parity = rec.parity;
     if (mine) return r;
@@ -302,7 +340,7 @@ export function createFtx(host, ctx) {
     const cmt = $("fx-comment").value.trim();
     if (cmt) q.comment = cmt;                               // a custom comment replaces the automatic one
     qso = { ...qso, logged: true };
-    try { await api("/api/ftx/log", "POST", { ...q, conn: S.conn }); addDirected(el(`<div class="ftx-row logged"><span class="t">✓ LOGGED ${esc(q.call)}  ${esc(q.mode)}</span></div>`)); $("fx-comment").value = ""; }
+    try { await api("/api/ftx/log", "POST", { ...q, conn: S.conn }); addDirected(el(`<div class="ftx-row logged"><span class="t">✓ LOGGED ${esc(q.call)}  ${esc(q.mode)}</span></div>`)); $("fx-comment").value = ""; loadWorked(); }
     catch (e) { toast("Could not log it: " + e.message); qso = { ...qso, logged: false }; }
     logging = false;
   }
@@ -597,6 +635,7 @@ export function createFtx(host, ctx) {
     try {
       info = await api("/api/ftx");
       skew = info.now * 1000 - Date.now();
+      if (rich) await loadWorked();
       $("fx-all").replaceChildren(); seen.length = 0;
       const clearedAt = pref.get("ftxClearedAt", 0);
       for (const rec of info.history.filter((r) => r.mode === info.mode && r.t0 > clearedAt)) addSlot(rec);
