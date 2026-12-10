@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import sys
 import hashlib
 import json
@@ -88,6 +89,8 @@ class Hub:
         self.js8 = None                          # the JS8 engine (set by create_app)
         self.menu = None                         # the radio's menu (menu.py, set by create_app when the radio profile has one)
         self.scanner = RangeScanner(self)        # the start/stop frequency scan (scan.py)
+        self.scope_subs: set[str] = set()        # pages showing the filter scale (tablets, desktop): the receive audio rows go only to them
+        self._scope = None
         self.auto_width = lambda: True           # freedv.auto_width (set by create_app): widen a narrow radio filter when FreeDV is on
         self._widen_task: asyncio.Task | None = None
         self.eq_presets: dict[str, dict] = {}    # the equalizer sets saved by the operators (name -> {bands, cut}), shared like the equalizer itself
@@ -176,6 +179,40 @@ class Hub:
         for c in list(self.clients.values()):
             if not c.ws.closed:
                 asyncio.ensure_future(c.ws.send_str(data))
+
+    # ------------------------------------------------- the audio scope (from Radio Remote): rows for the filter scale
+    async def scope(self, conn_id: str, on: bool) -> None:
+        """A page shows (or stops showing) the filter scale. The radio's audio is captured while at least one page shows it, even when nobody listens."""
+        if not self.audio or not self.audio.available:
+            raise CommandError("no audio from the radio: the filter scale needs the radio's USB sound card")
+        (self.scope_subs.add if on else self.scope_subs.discard)(conn_id)
+        await self._scope_hold()
+
+    async def _scope_hold(self) -> None:
+        if self.scope_subs and self.audio.scope_feed is None:
+            from .audio.scope import AudioScope
+            self._scope = AudioScope()
+            self.audio.scope_feed = self._scope_feed
+            try:
+                await self.audio.hold_capture(True, "scope")
+            except AudioUnavailable as e:
+                self.audio.scope_feed, self._scope, self.scope_subs = None, None, set()
+                raise CommandError(str(e)) from None
+        elif not self.scope_subs and self.audio.scope_feed is not None:
+            self.audio.scope_feed, self._scope = None, None
+            await self.audio.hold_capture(False, "scope")
+
+    def _scope_feed(self, pcm: bytes) -> None:
+        sc = self._scope
+        if sc is None:
+            return
+        from .audio.scope import SPAN_HZ
+        for row in sc.feed(pcm):
+            data = json.dumps({"t": "scope", "r": base64.b64encode(row).decode("ascii"), "hz": SPAN_HZ})
+            for cid in list(self.scope_subs):
+                c = self.clients.get(cid)
+                if c and not c.ws.closed:
+                    asyncio.ensure_future(c.ws.send_str(data))
 
     def send_to(self, conn: str, msg: dict) -> None:
         c = self.clients.get(conn)
@@ -306,6 +343,12 @@ class Hub:
                 raise CommandError("power on is not supported by this radio")
             self.auth.audit("power_on", session.username, None)
             await self.driver.power_on()
+            return None
+        if typ == "scope":                       # the filter scale only reads the receive audio: no control needed, viewers too
+            on = msg.get("on")
+            if not isinstance(on, bool):
+                raise CommandError("scope needs on (true/false)")
+            await self.scope(conn_id, on)
             return None
         if session.role == "viewer":
             raise CommandError("viewers cannot control the radio")
@@ -1037,6 +1080,12 @@ async def ws_handler(request):
                 await ws.send_str(json.dumps({"t": "ack", "id": mid, "ok": False, "error": "internal error"}))
     finally:
         hub.clients.pop(conn_id, None)
+        if conn_id in hub.scope_subs:
+            hub.scope_subs.discard(conn_id)
+            try:
+                await hub._scope_hold()
+            except Exception:
+                log.exception("filter scale: could not stop the capture")
         if hub.ftx:
             hub.ftx.conn_gone(conn_id)
         await app[K_GUARD].release_owner(conn_id)   # never leave TX keyed by a dead connection

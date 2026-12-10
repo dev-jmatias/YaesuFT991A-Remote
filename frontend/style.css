@@ -1240,24 +1240,24 @@ html[data-tabbed] .ftxgo { display: none !important; }
 /* Settings (Administration / Account): compact, as on the station screen - smaller titles over the controls, one height for every box
    and button, the cards side by side when there is room */
 @media (max-width: 1099px) {
-  .sheettabs { gap: 4px; margin-bottom: 8px; }
-  .sheettabs button { min-height: 30px; padding: 0 14px; font-size: .82rem; }
-  .cfg { gap: 8px; }
-  .cfg fieldset { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 10px; padding: 6px 10px 10px; align-items: end; }
-  .cfg legend { font-size: .62rem; }
-  .cfg label { gap: 2px; font-size: .72rem; }
-  .cfg label.chk { grid-column: auto; min-height: 30px; box-sizing: border-box; padding: 0 8px; gap: 6px; border: 1px solid var(--line);
+  html:not([data-remote]) .sheettabs { gap: 4px; margin-bottom: 8px; }
+  html:not([data-remote]) .sheettabs button { min-height: 30px; padding: 0 14px; font-size: .82rem; }
+  html:not([data-remote]) .cfg { gap: 8px; }
+  html:not([data-remote]) .cfg fieldset { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 10px; padding: 6px 10px 10px; align-items: end; }
+  html:not([data-remote]) .cfg legend { font-size: .62rem; }
+  html:not([data-remote]) .cfg label { gap: 2px; font-size: .72rem; }
+  html:not([data-remote]) .cfg label.chk { grid-column: auto; min-height: 30px; box-sizing: border-box; padding: 0 8px; gap: 6px; border: 1px solid var(--line);
     border-radius: 6px; font-size: .72rem; background: var(--panel2); }
-  .cfg label.chk.wide { grid-column: 1 / -1; }
-  .cfg label.chk input { margin: 0; flex: none; }
-  .sheetbody input:not([type=checkbox]):not([type=radio]):not([type=range]), .sheetbody select {
+  html:not([data-remote]) .cfg label.chk.wide { grid-column: 1 / -1; }
+  html:not([data-remote]) .cfg label.chk input { margin: 0; flex: none; }
+  html:not([data-remote]) .sheetbody input:not([type=checkbox]):not([type=radio]):not([type=range]), html:not([data-remote]) .sheetbody select {
     height: 30px; min-height: 30px; box-sizing: border-box; padding: 0 8px; font-size: .8rem; }
-  .sheetbody button { min-height: 30px; padding: 0 14px; font-size: .8rem; }
-  .cfg > button { justify-self: start; min-width: 140px; }
-  .sheetbody:has(> .card2) { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; align-items: start; }
-  .sheetbody:has(> .card2) > :not(.card2) { grid-column: 1 / -1; }
-  .card2 > h3 { font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; }
-  .sheetbody p { margin: 4px 0; }
+  html:not([data-remote]) .sheetbody button { min-height: 30px; padding: 0 14px; font-size: .8rem; }
+  html:not([data-remote]) .cfg > button { justify-self: start; min-width: 140px; }
+  html:not([data-remote]) .sheetbody:has(> .card2) { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; align-items: start; }
+  html:not([data-remote]) .sheetbody:has(> .card2) > :not(.card2) { grid-column: 1 / -1; }
+  html:not([data-remote]) .card2 > h3 { font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; }
+  html:not([data-remote]) .sheetbody p { margin: 4px 0; }
 }
 
 /* Carried over from Radio Remote's style.css for the phones and tablets page (remote.css): the frequency wrapper (no box of its own on

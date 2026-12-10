@@ -1,5 +1,5 @@
 import { el, qthLook } from "../util.js";
-import { createFilterBar } from "./filter-bar.js";
+import { createFilterBar, createFilterScale } from "./filter-bar.js";
 import { createFreqDisplay } from "./freq-display.js";
 import { createSMeter, createTxMeters } from "./meters.js";
 import { getLights } from "../prefs.js";
@@ -44,9 +44,11 @@ export function createVfoPanels(host, ctx) {
   if (hasB) parts.push(createFreqDisplay(root.querySelector("[data-fb]"), ctx, { vfo: "B" }));
   // tablets (as Radio Remote's remote page): the strip of filter buttons (WIDTH, SHIFT, ... MORE) under the display
   if (qthLook()) {
-    const fbHost = el(`<div class="fbarhost"></div>`);
-    root.append(fbHost);
-    parts.push(createFilterBar(fbHost, ctx));
+    const fsHost = el(`<div class="fscalehost"></div>`), fbHost = el(`<div class="fbarhost"></div>`);
+    root.append(fsHost, fbHost);
+    const fb = createFilterBar(fbHost, ctx), fs = createFilterScale(fsHost, ctx);
+    fs.el.onclick = fb.open;                                          // a tap on the scale opens the filter controls
+    parts.push(fs, fb);
   }
   const q = (s) => root.querySelector(s);
 

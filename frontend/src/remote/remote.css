@@ -856,3 +856,20 @@ html[data-remote=phone] :is([data-pane=freedv], [data-pane=ftx], [data-pane=sstv
   button:not(.tipi):not(.fdv-c):not(.js8-call):not(.sstv-open):not(.fdv-tune-btn):not(.remote-ddbtn) { padding: 0 3px 0 10px !important; }
 html[data-remote=phone] .app [data-pane=digsw].digsw > button { font-size: 12px; padding-left: 8px !important; padding-right: 1px !important; letter-spacing: -.1px; }
 html[data-remote=phone] [data-pane=freedv] :is(button[data-df], #fdv-again) { font-size: 12px !important; padding: 0 2px 0 9px !important; letter-spacing: -.2px; }
+
+/* Radio menu (Settings > Radio menu): the Settings section switch stays on top, "Radio menu" lit, as Radio Remote's Settings sections;
+   the menu's own controls one height like the other sections (Jorge, 10 Dec 2026) */
+html[data-remote] .app[data-tab=menu] [data-pane=settings] { display: block !important; grid-column: 1 / -1; grid-area: auto; order: -1; border: 0 !important; background: none; padding: 0; }
+html[data-remote] .app[data-tab=menu] .layout > [data-pane=settings] { display: block !important; }
+html[data-remote] .app[data-tab=menu] .remote-settings .topbar { display: none !important; }
+html[data-remote] [data-pane=menu] .menu-top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 8px; }
+html[data-remote] [data-pane=menu] .menu-top label { display: flex; flex-direction: column; gap: 2px; font-size: .72rem; color: var(--dim); }
+html[data-remote] [data-pane=menu] .menu-top .menu-q { flex: 1 1 200px; }
+html[data-remote] [data-pane=menu] .menu-top :is(input, select) { height: 36px; min-height: 36px; box-sizing: border-box; width: 100%; font-size: .82rem; }
+html[data-remote] [data-pane=menu] .menu-top select { min-width: 150px; }
+html[data-remote] [data-pane=menu] .menu-top :is(button, a.btn, label.btn) { height: 36px; min-height: 36px; box-sizing: border-box; display: inline-flex; align-items: center;
+  justify-content: center; padding: 0 12px; font-size: .8rem; flex-direction: row; color: inherit; }
+html[data-remote] [data-pane=menu] .menu-top #mn-st { flex: 1 0 100%; font-size: .74rem; }
+html[data-remote] [data-pane=menu] .menu-top label:has(#mn-g) { flex: 0 0 150px; }
+html[data-remote=phone] [data-pane=menu] .menu-top :is(button, a.btn, label.btn) { flex: 1 1 auto; }
+html[data-remote=phone] [data-pane=menu] .menu-top label:has(#mn-g) { flex: 1 1 120px; }

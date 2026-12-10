@@ -6,7 +6,10 @@ import { createFilters } from "./controls.js";
 // is not carried over: it needs the waterfall data. The FT-991A has one set of filters, so there is no MAIN / SUB here.
 const PER_RX = [];
 const onSub = () => false;
-const view = (ctx) => ctx.S.state;
+function view(ctx) {                                                // a slider being moved: the scale follows it at once
+  const st = ctx.S.state, pv = ctx.fsPreview;
+  return pv && performance.now() < pv.until ? { ...st, [pv.name]: pv.value } : st;
+}
 
 // The strip under the VFO area: one button for each filter function the radio has (width, IF shift, contour, APF, notch, auto notch,
 // DNR, NB), lit while it is on, its setting under its name. A tap opens a small window above it with that function's switch and
@@ -166,4 +169,137 @@ export function createFilterBar(host, ctx) {
       panel?.update();
     },
   };
+}
+
+// ---- the filter scale (from Radio Remote's components/filter-scale.js, createFilterScale): Jorge, 10 Dec 2026, "on tablets screen the
+// audio filters graphic bar is missing". A filter shape like the radio's own audio scope, under the VFO-B line: the passband (width, moved
+// by the IF shift), the manual notch (a red cut), the contour (an amber dip), with the live receive audio drawn inside it. The audio rows
+// come from the Pi ("scope" command, backend audio/scope.py). A tap opens the filter controls.
+const FLOOR_GAP = 3;                                                 // the noise floor sits this far under the bottom of the trace
+const nominal = (m) => (m.startsWith("CW") ? null : m.startsWith("RTTY") ? 2210 : 1500);
+// the passband as audio frequencies: the edges, and the centre where the receiver is tuned (Radio Remote's components/scope.js)
+export function passband(st) {
+  const m = String(st.mode || "").toUpperCase(), sh = Number(st.if_shift) || 0;
+  let c, w = Number(st.width) || 0;
+  if (m.startsWith("CW")) { c = Number(st.cw_pitch) || 700; w = w || 500; }
+  else if (m.startsWith("RTTY")) { c = 2210; w = w || 500; }
+  else if (m.startsWith("DATA") || m.startsWith("PSK")) { c = 1500; w = w || 3000; }
+  else if (m === "USB" || m === "LSB") { c = 1500; w = w || 2400; }
+  else return null;
+  c += m.startsWith("CW") ? 0 : sh;
+  return [Math.max(0, c - w / 2), Math.min(4000, c + w / 2), c];       // the edges, and the centre where the receiver is tuned
+}
+
+export function createFilterScale(host, ctx) {
+  const box = el(`<button class="fscale" type="button" title="Receive filter and audio scope: passband (width and IF shift), notch and contour. Tap for all the filter controls.">
+    <canvas aria-hidden="true"></canvas><span class="fs-read"></span></button>`);
+  host.append(box);
+  const cv = box.querySelector("canvas"), read = box.querySelector(".fs-read");
+  let avg = null, hzSpan = 4000, floor = 0, lastRow = 0, raf = 0;
+  // a spectrum row of the receive audio (base64 bytes over 0..hz); the SDR's RF rows are not audio and are left out
+  ctx.fsEvent = (m) => {
+    if (m.err || m.rf || m.tx || !m.r) return;
+    let bin; try { bin = atob(m.r); } catch { return; }
+    const n = bin.length; if (!n) return;
+    if (!avg || avg.length !== n) avg = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const v = bin.charCodeAt(i); avg[i] += (v - avg[i]) * 0.5; }
+    hzSpan = m.hz || 4000; lastRow = performance.now();
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(true); });
+  };
+  ctx.signal?.addEventListener("abort", () => { if (ctx.fsEvent) ctx.fsEvent = null; });
+  // r23: the remote page on a tablet has no waterfall to ask the Pi for the audio rows, so the filter scale asks for them itself
+  // (the scope only reads the receive audio: no control needed); off while the page is hidden and when the view goes away.
+  // r36: the same in a radio column without a waterfall (?nowf: remote.html on a computer screen)
+  const html = document.documentElement;
+  if ((html.dataset.remote === "tablet" || html.hasAttribute("data-nowf")) && ctx.S.audio?.available) {
+    const want = (on) => ctx.sock?.send("scope", { on }).catch(() => {});
+    const vis = () => want(!document.hidden);
+    document.addEventListener("visibilitychange", vis);
+    want(true);
+    ctx.signal?.addEventListener("abort", () => { document.removeEventListener("visibilitychange", vis); want(false); });
+  }
+  let sig = "";
+  function draw(force) {
+    const st = view(ctx), m = String(st.mode || "").toUpperCase(), pb = passband(st);
+    const live = avg && performance.now() - lastRow < 2000;
+    const key = JSON.stringify([ctx.fsPreview?.value, onSub(ctx), m, st.width, st.if_shift, st.cw_pitch, st.notch, st.notch_freq, st.contour, st.contour_freq, cv.clientWidth, cv.clientHeight, live]);
+    if (key === sig && !force) return;
+    sig = key;
+    const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+    if (!W || !H) { sig = ""; return; }
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const g = cv.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    // the view: centred on where the receiver is tuned without a shift, wide enough for the filter and its shift
+    const c0 = pb ? (nominal(m) ?? pb[2]) : 2000, w = pb ? pb[1] - pb[0] : 4000, sh = Math.abs(+st.if_shift || 0);
+    const half = pb ? Math.max(m.startsWith("CW") ? 500 : 1200, Math.min(2000, w * 0.65 + sh)) : 2000;
+    const LO = c0 - half, HI = c0 + half;
+    const base = H - 13, top = 5, x = (hz) => ((hz - LO) / (HI - LO)) * W;
+    // the scale: a tick every 500 Hz (every 100 Hz in CW), labelled in kHz of audio
+    const step = half <= 700 ? 100 : 500;
+    g.strokeStyle = "rgba(160,175,205,.45)"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, base + .5); g.lineTo(W, base + .5); g.stroke();
+    g.fillStyle = "rgba(160,175,205,.75)"; g.font = "600 8.5px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "top";
+    for (let hz = Math.ceil(LO / step) * step; hz <= HI; hz += step) {
+      if (hz < 0) continue;
+      const px = Math.round(x(hz)) + .5, big = hz % (step * 2) === 0;
+      g.beginPath(); g.moveTo(px, base); g.lineTo(px, base + (big ? 4 : 2)); g.stroke();
+      if (big && px > 8 && px < W - 8) g.fillText(hz ? `${+(hz / 1000).toFixed(1)}k` : "0", px, base + 3);
+    }
+    // the filter's shape: a trapezoid with soft skirts (AM / FM: the whole audio, no adjustable passband)
+    const [lo, hi] = pb || [150, 3850];
+    const sk = Math.max(3, Math.min(10, (x(hi) - x(lo)) * .1));
+    const shape = () => { g.beginPath(); g.moveTo(x(lo) - sk / 2, base); g.lineTo(x(lo) + sk / 2, top + 3); g.lineTo(x(hi) - sk / 2, top + 3); g.lineTo(x(hi) + sk / 2, base); };
+    shape(); g.closePath();
+    g.fillStyle = pb ? "rgba(70,150,255,.14)" : "rgba(120,140,170,.1)"; g.fill();
+    // the live audio, inside the shape: a filled trace scaled from the noise floor up
+    if (live) {
+      g.save(); shape(); g.closePath(); g.clip();
+      const n = avg.length, i0 = Math.max(0, Math.floor(LO / hzSpan * n)), i1 = Math.min(n - 1, Math.ceil(HI / hzSpan * n));
+      // r37 (Jorge): the noise floor is the middle level of the audio inside the passband (not of the whole span, where the
+      // filtered-out sides sit far lower), and the trace starts just above it: the noise stays low, only signals rise
+      const p0 = Math.max(0, Math.floor(lo / hzSpan * n)), p1 = Math.max(p0 + 1, Math.min(n, Math.ceil(hi / hzSpan * n)));
+      const seg = Array.from(avg.subarray(p0, p1)).sort((a, b) => a - b), mid = seg[Math.floor(seg.length * 0.5)];
+      floor = floor ? floor + (mid - floor) * 0.15 : mid;
+      const rng = 50, y = (v) => base - Math.max(0, Math.min(1, (v - floor - FLOOR_GAP) / rng)) * (base - top - 4);
+      const X = (i) => x((i + .5) / n * hzSpan);
+      g.beginPath(); g.moveTo(X(i0), base);
+      for (let i = i0; i <= i1; i++) g.lineTo(X(i), y(avg[i]));
+      g.lineTo(X(i1), base); g.closePath();
+      const gr = g.createLinearGradient(0, top, 0, base);
+      gr.addColorStop(0, "rgba(255,214,90,.85)"); gr.addColorStop(.45, "rgba(90,190,255,.7)"); gr.addColorStop(1, "rgba(40,110,220,.35)");
+      g.fillStyle = gr; g.fill();
+      g.beginPath();
+      for (let i = i0; i <= i1; i++) (i > i0 ? g.lineTo(X(i), y(avg[i])) : g.moveTo(X(i), y(avg[i])));
+      g.strokeStyle = "rgba(225,236,255,.9)"; g.lineWidth = 1; g.stroke();
+      g.restore();
+    }
+    g.strokeStyle = pb ? "#5aa8ff" : "rgba(160,175,205,.6)"; g.lineWidth = 1.5;
+    shape(); g.stroke();
+    // contour: an amber dip in the top of the passband
+    if (st.contour) {
+      const cx = x(+st.contour_freq || 1500), w2 = 8;
+      g.fillStyle = "rgba(10,14,24,.85)";
+      g.beginPath(); g.moveTo(cx - w2, top + 2); g.quadraticCurveTo(cx, top + 20, cx + w2, top + 2); g.closePath(); g.fill();
+      g.strokeStyle = "#f2a93b"; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(cx - w2, top + 3); g.quadraticCurveTo(cx, top + 20, cx + w2, top + 3); g.stroke();
+    }
+    // manual notch: a narrow red cut down to the base line
+    if (st.notch) {
+      const nx = Math.round(x(+st.notch_freq || 1500)) + .5;
+      g.fillStyle = "rgba(10,14,24,.9)"; g.fillRect(nx - 2.5, top, 5, base - top);
+      g.strokeStyle = "#ff4d5e"; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(nx - 3, top + 1); g.lineTo(nx, base - 1); g.lineTo(nx + 3, top + 1); g.stroke();
+    }
+    // the centre: where the receiver is tuned (no shift), a solid red line as on the radio
+    const cx = Math.round(x(c0));
+    g.fillStyle = "#ff2a2a"; g.fillRect(cx - 1, 0, 2, base);
+    const s2 = +st.if_shift || 0;
+    read.textContent = `${pb ? `Passband ${Math.round(pb[0])} to ${Math.round(pb[1])} Hz` : "No adjustable passband in this mode"}, IF shift ${s2 > 0 ? "+" : ""}${s2} Hz, notch ${st.notch ? `${st.notch_freq} Hz` : "off"}, contour ${st.contour ? `${st.contour_freq} Hz` : "off"}`;
+    box.setAttribute("aria-label", `Receive filter. ${read.textContent}. Opens the filter controls.`);
+  }
+  new ResizeObserver(() => { sig = ""; draw(); }).observe(cv);
+  ctx.fsRedraw = () => draw();
+  return { el: box, update: () => draw() };
 }

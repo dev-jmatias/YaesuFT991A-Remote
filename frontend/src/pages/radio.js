@@ -441,18 +441,19 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
         ui.sub = k; view.dataset.sub = k;
         sw.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.s === k));
       };
-      for (const [k, label] of SUBS) { const b = el(`<button type="button" data-s="${k}">${label}</button>`); b.onclick = () => pick(k); sw.append(b); }
+      for (const [k, label] of SUBS) { const b = el(`<button type="button" data-s="${k}">${label}</button>`); b.onclick = () => { pick(k); if (ui.tab !== "settings") go("settings"); }; sw.append(b); }
       if (menuOk) {                                                     // the radio's menu (EX settings): opened from Settings, Back returns here
         const b = el(`<button type="button" data-s="menu" title="The radio's menu">Radio menu</button>`);
-        b.onclick = () => go("menu");
         sw.append(b);
-        const back = el(`<div class="row remote-menuback"><button type="button" class="led">&#8592; Back to Settings</button></div>`);
-        back.querySelector("button").onclick = () => go("settings");
-        view.querySelector('[data-pane=menu]')?.prepend(back);
+        // the menu page keeps the Settings section switch on top (Radio menu lit; remote.css shows the Settings pane there with only the
+        // switch) and has a "Radio menu" title like "Filters & DSP": as Radio Remote's Settings sections (Jorge, 10 Dec 2026), in place of
+        // a "Back to Settings" button
+        b.onclick = () => { ui.sub = "menu"; view.dataset.sub = "menu"; sw.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b)); go("menu"); };
+        view.querySelector('[data-pane=menu]')?.prepend(el(`<h2>Radio menu</h2>`));
       }
       sp.append(sw, topbar);
       $("layout").prepend(sp);                                           // the Settings sections come first in the page, so Filters / Audio & Levels sit under the switch
-      pick(ui.sub || "general");
+      pick(ui.tab === "menu" ? "menu" : ui.sub && ui.sub !== "menu" ? ui.sub : "general");
       tabs.push(["settings", "Settings"]);
     }
     if (menuOk) tabs.push(["menu", "Menu"]);                         // on the remote layout its tab button is hidden (see .tabs below); Settings opens it
@@ -477,6 +478,7 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
       // (the same as entering the Digital tab, with the same retune) and "Radio" in the switch, or the Radio tab, comes back.
       const desk = isDesk();
       view.dataset.tab = tab; view.dataset.dig = dig;
+      if (remote && tab === "settings" && ui.sub === "menu") view.querySelector('.remote-subs [data-s="general"]')?.click();   // left the Radio menu by the Settings tab
       nav.querySelectorAll("button").forEach((x) => {
         if (x.dataset.t === "digital") x.hidden = desk;
         x.classList.toggle("active", x.dataset.t === tab || (tab === "digital" && x.dataset.t === `dig:${dig}`) || (remote && tab === "menu" && x.dataset.t === "settings") || (desk && tab === "digital" && x.dataset.t === "radio"));
@@ -519,7 +521,10 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     // Power off (admin, only when the radio profile supports it)
     const pb = $("pwr");
     pb.hidden = !(c.features.power_off_cat && S.user.role === "admin") || remote;     // phones and tablets: the power switch is in the radio's top line
-    if (remote) topbar.querySelector(".brand").textContent = `${c.model.name} · remote`;     // phones and tablets: this radio's name over the Settings buttons
+    if (remote) {                                                       // phones and tablets: this radio's name over the Settings buttons; as Radio Remote,
+      $("adm").hidden = true;                                           // no separate Admin button: Account opens the same window with the admin tabs
+      topbar.querySelector(".brand").textContent = `${c.model.name} · remote`;
+    }
     pb.onclick = () => { if (confirm("Switch the radio OFF? It cannot be switched on again from here.")) send("power_off", { confirm: true }); };
 
     // Keyboard: arrows tune (when no form control has focus), PageUp/PageDown = x10
@@ -557,6 +562,7 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     onAuthLost,
     onKicked: (why) => { const d = $("dot"); d.className = "dot bad"; d.title = d.ariaLabel = why || "Disconnected by administrator"; toast(d.title); view.classList.add("is-offline"); },
     onMessage: (m) => {
+      if (m.t === "scope") { ctx.fsEvent?.(m); return; }               // receive audio rows for the filter scale (tablets), ten a second
       if (m.t === "hello") {
         if (m.build && window.__loadedBuild && m.build !== window.__loadedBuild) $("updbar").hidden = false;   // an update was installed under this open page
         Object.assign(S, { caps: m.caps, user: m.user, safety: m.safety, state: m.state, ui: m.ui, audio: m.audio, conn: m.conn, lease: m.lease });
