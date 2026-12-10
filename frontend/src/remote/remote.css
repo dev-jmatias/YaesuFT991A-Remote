@@ -1046,13 +1046,13 @@ html[data-remote=tablet]:not([data-desk]) .sstv-main { gap: 10px; }
    without the bottom div, and the present navbar and a screen for the live band activity and the radio at the right, that screen will
    be the screen for the digital modes", "and without waterfall"; then "place tuning step, vfo tools, band and mode under dial strip,
    digital tabbs to the bottom nav bar", "vfo tools under tuning step ... radio box maybe 35% and main scree 65%"): the radio on the
-   left (35 %), always: the frequency box, the dial strip under it, then Tuning step, VFO tools, Band / Mode and Recorder one under
-   another; the digital screen on the right (65 %). On the right the open digital screen (radio.js sets data-side), or a short note while none is
+   left (30 %, Jorge: "like 30% and 70%"), always: the frequency box, the dial strip under it, then Tuning step, VFO tools, Band / Mode and Recorder one under
+   another; the digital screen on the right (70 %). On the right the open digital screen (radio.js sets data-side), or a short note while none is
    open. The digital screens are keys of the bottom bar (Radio, FreeDV, FT8/FT4, ..., Settings) as on tablets. No PTT bar under the
    radio. Narrower computers and every tablet and phone keep their layout. ---- */
 html .app.app .layout [data-pane=digidle].digidle { display: none !important; }
-html[data-desk2] { --desk-w: min(calc(100vw - 32px), 2300px); --desk-h: calc(100dvh - 24px); --desk2-h: calc(var(--desk-pad) + var(--desk-h) - var(--layout-top, 87px) - var(--tabs-h, 56px) - 18px); }
-html[data-desk2][data-remote=tablet] .app[data-tab=radio] .layout { display: grid !important; grid-template-columns: minmax(0, 35fr) minmax(0, 65fr) !important;
+html[data-desk2] { --desk-w: min(calc(100vw - 32px), 2300px); --desk-h: calc(100dvh - 24px); --desk2-h: calc(var(--desk-pad) + var(--desk-h) - var(--layout-top, 87px) - var(--tabs-h, 56px) - 6px); }
+html[data-desk2][data-remote=tablet] .app[data-tab=radio] .layout { display: grid !important; grid-template-columns: minmax(0, 30fr) minmax(0, 70fr) !important;
   grid-template-rows: auto; grid-template-areas: "rad dig" !important; column-gap: 12px; align-items: start; }
 html[data-desk2][data-remote=tablet] .app[data-tab=radio] [data-pane=vfo] { grid-area: rad !important; height: var(--desk2-h) !important; min-height: 520px;
   grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: "fq" "st" "tu" "vt" "bm" "rc" !important;
@@ -1076,6 +1076,6 @@ html[data-desk2][data-remote=tablet] .app[data-tab=radio] :is([data-pane=freedv]
 /* no waterfall on this layout: FT8/FT4 without its waterfall and its Hz scale (the TX audio frequency is typed in its box) */
 html[data-desk2] [data-pane=ftx] :is(.ftx-wfwrap, .ftx-scale) { display: none !important; }
 html[data-desk2] [data-pane=ftx] .ftx-wfbar .helptext { display: none; }
-html[data-desk2] [data-pane=ftx] .ftx-list { height: max(200px, calc(var(--desk2-h) - 520px)); }      /* decodes fill the column, the QSO messages stay in sight */
+html[data-desk2] [data-pane=ftx] .ftx-list { height: max(200px, calc(var(--desk2-h) - 430px)); }      /* decodes fill the column, the QSO messages stay in sight */
 /* wide computers: the Squelch / Tone boxes only when they are in use (FM), so the frequency box keeps its height on short windows */
 html[data-desk2][data-remote=tablet] .remote-bmf .remote-sq > .arow[hidden] { display: none !important; }
