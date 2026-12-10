@@ -55,8 +55,8 @@ export function createCw(host, ctx) {
         <button type="button" data-m="call" title="Your callsign twice">My call</button>
         <button type="button" data-m="rst" title="599 599">599</button>
         <button type="button" data-m="73" title="73 and your callsign, SK">73</button>
-        <label>Keyer speed <input id="cw-ks" type="number" min="5" max="60" step="1" aria-label="The radio's keyer speed in words per minute"> WPM</label>
-        <label class="chk" id="cw-bkw"><input type="checkbox" id="cw-bk"> Break-in</label>
+        <span class="cw-keyer" id="cw-keyer"><label>Keyer speed <input id="cw-ks" type="number" min="5" max="60" step="1" aria-label="The radio's keyer speed in words per minute"> WPM</label>
+        <label class="chk" id="cw-bkw"><input type="checkbox" id="cw-bk"> Break-in</label></span>
         <span class="dim" id="cw-qinfo"></span>
       </div>
     </section>
@@ -124,9 +124,21 @@ export function createCw(host, ctx) {
     qso.update();
     pwr.update();
   }
+  // tablets (not computers): keyer speed and Break-in sit with Pitch / Speed, so the CQ / My call / 599 / 73 row holds keys only, as on
+  // the RTTY and JS8 screens; elsewhere they stay after the keys. Placed again when the layout changes (rotation, window size).
+  const placeKeyer = () => {
+    const h = document.documentElement, k = $("cw-keyer");
+    if (h.dataset.remote === "tablet" && !h.hasAttribute("data-desk")) $("cw-info").before(k);
+    else $("cw-qinfo").before(k);
+    k.hidden = $("cw-sendbox").hidden;
+  };
+  addEventListener("rr-remote-layout", placeKeyer, { signal });
+  addEventListener("rr-desk", placeKeyer, { signal });
+  placeKeyer();
   function paintSend() {
     const box = $("cw-sendbox"), s = S.state;
     box.hidden = !info.can_send || viewer;
+    $("cw-keyer").hidden = box.hidden;
     if (box.hidden) return;
     const busy = !!info.sending;
     $("cw-send").disabled = !can() || !$("cw-in").value.trim();

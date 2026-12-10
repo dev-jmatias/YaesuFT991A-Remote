@@ -936,3 +936,48 @@ html[data-remote] .ftx-wsjt button.ftx-colbtn { height: 28px !important; min-hei
   html[data-remote=phone] .app [data-pane=digsw].digsw { gap: 3px; }
   html[data-remote=phone] .app [data-pane=digsw].digsw > button { font-size: 10.5px !important; letter-spacing: -.3px; padding: 0 0 0 7px !important; }
 }
+
+/* ---- Tablets, portrait and landscape (Jorge, 10 Dec 2026): FT8/FT4, SSTV and CW tidied. Not on computers (data-desk) yet. ---- */
+/* FT8/FT4: the waterfall (and its Hz scale) right under the frequency row, above the slot bar; the list keys (Clear, Reset QSO,
+   QRZ Lookup) the size of "Colours" */
+html[data-remote=tablet]:not([data-desk]) .ftx > :is(.ftx-top, .ftx-wfwrap, .ftx-scale) { order: -1; }
+html[data-remote=tablet]:not([data-desk]) .ftx-wfwrap canvas { height: 84px; }
+@media (orientation: landscape) { html[data-remote=tablet]:not([data-desk]) .ftx-wfwrap canvas { height: 64px; } }
+html[data-remote=tablet]:not([data-desk]) [data-pane=ftx] button.ftx-clear { height: 28px !important; min-height: 28px !important; font-size: 12px !important;
+  font-weight: 700; padding: 0 8px 0 12px !important; }
+html[data-remote=tablet]:not([data-desk]) [data-pane=ftx] .ftx-hb { gap: 6px; }
+/* SSTV: receive and transmit side by side in both orientations, the two picture boxes the same size (4:3) on the same line; every
+   transmit control in one wrapping row of 32 px keys and boxes under its picture */
+html[data-remote=tablet]:not([data-desk]) .sstv-main { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; }
+html[data-remote=tablet]:not([data-desk]) .sstv-col { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 6px; }
+html[data-remote=tablet]:not([data-desk]) .sstv-col > h3.blabel { order: -3; flex: 0 0 100%; display: flex; align-items: center; height: 32px; margin: 0; }
+html[data-remote=tablet]:not([data-desk]) .sstv-col > .sstv-view { order: -2; flex: 0 0 100%; box-sizing: border-box; aspect-ratio: 4 / 3;
+  max-height: max(200px, calc(100dvh - 500px)); }          /* landscape: lower, the picture centred in it (same box on both sides) */
+html[data-remote=tablet]:not([data-desk]) .sstv-view canvas { width: 100%; height: 100%; object-fit: contain; }
+html[data-remote=tablet]:not([data-desk]) .sstv:not(.sstv-has) #sv-rx { min-height: 0; }
+html[data-remote=tablet]:not([data-desk]) .sstv-col > :is(.sstv-prog, .sstv-txbar) { flex: 0 0 100%; }
+html[data-remote=tablet]:not([data-desk]) .sstv-col > .sstv-ctl { display: contents; }
+html[data-remote=tablet]:not([data-desk]) .sstv-col :is(button:not(.tipi), label.btn, input:not([type=checkbox]):not([type=radio])) {
+  box-sizing: border-box; height: 32px !important; min-height: 32px !important; font-size: 13px !important; }
+html[data-remote=tablet]:not([data-desk]) .sstv-col .remote-dd { --dd-h: 32px; }
+html[data-remote=tablet]:not([data-desk]) .sstv-col label.btn { display: inline-flex; align-items: center; padding: 0 10px; }
+html[data-remote=tablet]:not([data-desk]) .sstv-ctl label { font-size: .72rem; gap: 4px; }
+html[data-remote=tablet]:not([data-desk]) .sstv-col .sstv-msg { flex: 1 1 12em; }
+html[data-remote=tablet]:not([data-desk]) .sstv-col #sv-dur, html[data-remote=tablet]:not([data-desk]) .sstv-col #sv-txstat { font-size: .74rem; }
+/* CW: the same rows as RTTY and JS8: the Mode box as RTTY's, keyer speed and Break-in with Pitch / Speed (cw.js moves them),
+   the CQ / My call / 599 / 73 keys alone in their row */
+html[data-remote=tablet]:not([data-desk]) :is(#cw-mode-r, #rt-mode-r, #sv-mode-r, #j8-mode-r) { min-width: 104px; }   /* one Mode box size, DATA-U fits */
+html[data-remote=tablet]:not([data-desk]) .cw-scope .cw-keyer { display: inline-flex; align-items: center; gap: 6px 18px; }
+html[data-remote=tablet]:not([data-desk]) .cw-scope .cw-keyer[hidden] { display: none; }
+/* CW, RTTY and JS8: Log a contact in one row (QRZ beside Clear, not under it) */
+html[data-remote=tablet]:not([data-desk]) .qsop-form { flex-wrap: nowrap; }
+html[data-remote=tablet]:not([data-desk]) .qsop-form > label { min-width: 0; flex: 1 1 auto; }
+html[data-remote=tablet]:not([data-desk]) .qsop-form > label:is(:has(.qsop-rst)) { flex: 0 0 auto; }
+html[data-remote=tablet]:not([data-desk]) .qsop-form input { min-width: 0; width: 100%; }
+html[data-remote=tablet]:not([data-desk]) .qsop-form input.qsop-rst { width: 4.5em; }
+html[data-remote=tablet]:not([data-desk]) .qsop-form > :is(button, a.btn) { flex: 0 0 auto; align-self: flex-end; }
+html[data-remote=tablet]:not([data-desk]) .sstv-col > .sstv-ctl:last-of-type::before { content: ""; flex: 0 0 100%; height: 0; }   /* Send picture + Halt TX on their own line */
+html[data-remote=tablet]:not([data-desk]) #sv-pos { min-width: 96px; }
+html[data-remote=tablet]:not([data-desk]) .sstv-gallery > :not(.sstv-th) { grid-column: 1 / -1; }
+html[data-remote=tablet]:not([data-desk]) .sstv-col > h3.blabel .ftx-hb { margin-left: 10px; }
+html[data-remote=tablet]:not([data-desk]) .qsop-form > a.btn { box-sizing: border-box; height: 36px; display: inline-flex; align-items: center; }
