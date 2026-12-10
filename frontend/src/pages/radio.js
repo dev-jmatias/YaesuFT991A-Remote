@@ -483,7 +483,11 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
       // computers: no Digital tab. The digital switch sits at the top of the Radio tab; picking a screen shows it in the radio's place
       // (the same as entering the Digital tab, with the same retune) and "Radio" in the switch, or the Radio tab, comes back.
       const desk = isDesk();
-      view.dataset.tab = tab; view.dataset.dig = dig;
+      // wide computers (data-desk2, Jorge 10 Dec 2026: "the screen for the 991a ... and a screen for the digital modes at the right"):
+      // the radio stays on the left whatever the screen; a digital screen opens in the right-hand column (data-side), not in the radio's place
+      const two = desk && document.documentElement.hasAttribute("data-desk2");
+      view.dataset.tab = two && tab === "digital" ? "radio" : tab; view.dataset.dig = dig;
+      view.dataset.side = two && tab === "digital" ? dig : "";
       if (remote && tab === "settings" && ui.sub === "menu") view.querySelector('.remote-subs [data-s="general"]')?.click();   // left the Radio menu by the Settings tab
       const tabNav = document.documentElement.dataset.remote === "tablet" && !desk;   // tablets: one bar button per digital screen
       view.classList.toggle("tabnav", tabNav);
@@ -505,12 +509,21 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
       return b;
     }));
     // the same switch twice: a thin row at the top of the Digital tab on phones, and in the radio bar (beside the radio's name) on tablets and computers; the stylesheet shows the right one
-    const swButtons = () => screens.map((k) => { const b = el(`<button type="button" class="led" data-d="${k}">${DIGITAL[k][0]}</button>`); b.onclick = () => go("digital", k); return b; });
+    const swButtons = () => screens.map((k) => {
+      const b = el(`<button type="button" class="led" data-d="${k}">${DIGITAL[k][0]}</button>`);
+      // wide computers: the open screen's key closes the right-hand column again
+      b.onclick = () => (view.dataset.side === k ? go("radio") : go("digital", k));
+      return b;
+    });
     sw?.append(...swButtons());
     if (sw) {                                                           // computers: leave the digital screen, keep the radio
       const off = el(`<button type="button" class="led deskonly" data-d="" title="Back to the radio">Radio</button>`);
       off.onclick = () => go("radio");
       sw.prepend(off);
+    }
+    if (sw) {                                                           // wide computers: the right-hand column when no digital screen is open
+      const idle = pane("digidle", "", "digidle");
+      idle.innerHTML = `<h3 class="blabel">Digital modes</h3><p>Pick a mode in the bar above: its screen opens here, with the radio still on the left.</p><p class="dim">Click the lit mode again to close it.</p>`;
     }
     $("digbar").replaceChildren(...swButtons());
     $("digbar").hidden = !screens.length;

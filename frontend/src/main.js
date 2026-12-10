@@ -12,7 +12,8 @@ const root = document.getElementById("app");
 // all-in-one page with "?device=desktop" (remembered; "?device=auto" resets it). Crossing 1100 px reloads the page; a phone turned
 // on its side or a tablet-size change rebuilds it (radio.js listens for "rr-remote-layout").
 const REMOTE_MAX = 1100, TABLET_PX = 700, TABLET_MIN_H = 500;
-const DESK_MIN = 900;                // a computer (mouse) at least this wide: digital screens on the Radio tab, the page centred (Jorge uses ~1030 px windows)
+const DESK_MIN = 900;
+const DESK2_MIN = 1400;              // a computer at least this wide: the radio on the left and the digital screen on the right, both at once (Jorge, 10 Dec 2026)                // a computer (mouse) at least this wide: digital screens on the Radio tab, the page centred (Jorge uses ~1030 px windows)
 const html = document.documentElement;
 const isRemote = () => true;      // Jorge, 9 Dec 2026: the tablet layout on wide screens too (this app is the one radio, as Radio Remote's remote page); REMOTE_MAX is no longer used
 const startedRemote = isRemote();
@@ -27,8 +28,10 @@ function setDevice() {
     html.dataset.remote = profile;
     // computers (Jorge, 9 Dec 2026): the tablet page as a centred block of tablet size, with the digital screens on the Radio tab
     const desk = profile === "tablet" && window.innerWidth >= DESK_MIN && matchMedia("(hover: hover) and (pointer: fine)").matches;     // a mouse: a tablet on its side keeps its Digital tab
-    const deskChanged = desk !== html.hasAttribute("data-desk");
+    const desk2 = desk && window.innerWidth >= DESK2_MIN;
+    const deskChanged = desk !== html.hasAttribute("data-desk") || desk2 !== html.hasAttribute("data-desk2");
     html.toggleAttribute("data-desk", desk);
+    html.toggleAttribute("data-desk2", desk2);
     if (changed && root.firstChild) dispatchEvent(new CustomEvent("rr-remote-layout"));
     else if (deskChanged && root.firstChild) dispatchEvent(new CustomEvent("rr-desk"));
     return;
@@ -86,9 +89,9 @@ function autoSelects() {
 if (startedRemote) {
   addEventListener("click", () => requestAnimationFrame(fitScreens), true);
   const queueSelects = () => { if (!ddQueued) { ddQueued = true; requestAnimationFrame(autoSelects); } };
-  new MutationObserver(queueSelects).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-tab", "data-dig", "data-sub", "hidden", "class"] });
+  new MutationObserver(queueSelects).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-tab", "data-dig", "data-side", "data-sub", "hidden", "class"] });
   addEventListener("click", queueSelects, true);
-  new MutationObserver(() => requestAnimationFrame(fitScreens)).observe(root, { subtree: true, attributes: true, attributeFilter: ["data-tab", "data-dig", "data-sub", "hidden"] });
+  new MutationObserver(() => requestAnimationFrame(fitScreens)).observe(root, { subtree: true, attributes: true, attributeFilter: ["data-tab", "data-dig", "data-side", "data-sub", "hidden"] });
   new ResizeObserver(() => requestAnimationFrame(fitScreens)).observe(document.body);
 }
 let socket = null;
