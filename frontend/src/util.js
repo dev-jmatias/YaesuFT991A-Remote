@@ -43,7 +43,7 @@ export const qthLook = () => document.documentElement.dataset.remote === "tablet
 export function tabletMoves(moves, signal) {
   const homes = moves.map(([n]) => [n.parentNode, n.nextSibling]);
   const apply = () => {
-    const h = document.documentElement, tab = h.dataset.remote === "tablet" && !h.hasAttribute("data-desk");
+    const h = document.documentElement, tab = h.dataset.remote === "tablet" && (!h.hasAttribute("data-desk") || h.hasAttribute("data-desk2"));
     moves.forEach(([n, put], i) => {
       if (tab) { put(n); return; }
       const [p, nx] = homes[i];

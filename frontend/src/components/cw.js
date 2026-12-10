@@ -132,7 +132,7 @@ export function createCw(host, ctx) {
   // the RTTY and JS8 screens; elsewhere they stay after the keys. Placed again when the layout changes (rotation, window size).
   const placeKeyer = () => {
     const h = document.documentElement, k = $("cw-keyer");
-    if (h.dataset.remote === "tablet" && !h.hasAttribute("data-desk")) $("cw-info").before(k);
+    if (h.dataset.remote === "tablet" && (!h.hasAttribute("data-desk") || h.hasAttribute("data-desk2"))) $("cw-info").before(k);
     else $("cw-qinfo").before(k);
     k.hidden = $("cw-sendbox").hidden;
   };

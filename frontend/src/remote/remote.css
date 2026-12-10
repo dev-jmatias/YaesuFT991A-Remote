@@ -937,110 +937,110 @@ html[data-remote] .ftx-wsjt button.ftx-colbtn { height: 28px !important; min-hei
   html[data-remote=phone] .app [data-pane=digsw].digsw > button { font-size: 10.5px !important; letter-spacing: -.3px; padding: 0 0 0 7px !important; }
 }
 
-/* ---- Tablets, portrait and landscape (Jorge, 10 Dec 2026): FT8/FT4, SSTV and CW tidied. Not on computers (data-desk) yet. ---- */
+/* ---- Tablets, portrait and landscape (Jorge, 10 Dec 2026): FT8/FT4, SSTV and CW tidied; the same on wide computers (data-desk2: "tidy up all butons and boxes for all digital modes"), not on narrower computers. ---- */
 /* FT8/FT4: the waterfall (and its Hz scale) right under the frequency row, above the slot bar; the list keys (Clear, Reset QSO,
    QRZ Lookup) the size of "Colours" */
-html[data-remote=tablet]:not([data-desk]) .ftx > :is(.ftx-top, .ftx-wfwrap, .ftx-scale) { order: -1; }
-html[data-remote=tablet]:not([data-desk]) .ftx-wfwrap canvas { height: 84px; }
-@media (orientation: landscape) { html[data-remote=tablet]:not([data-desk]) .ftx-wfwrap canvas { height: 64px; } }
-html[data-remote=tablet]:not([data-desk]) [data-pane=ftx] .ftx-hb { gap: 6px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .ftx > :is(.ftx-top, .ftx-wfwrap, .ftx-scale) { order: -1; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .ftx-wfwrap canvas { height: 84px; }
+@media (orientation: landscape) { html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .ftx-wfwrap canvas { height: 64px; } }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) [data-pane=ftx] .ftx-hb { gap: 6px; }
 /* SSTV: receive and transmit side by side in both orientations, the two picture boxes the same size (4:3) on the same line; every
    transmit control in one wrapping row of 32 px keys and boxes under its picture */
-html[data-remote=tablet]:not([data-desk]) .sstv-main { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; }
-html[data-remote=tablet]:not([data-desk]) .sstv-col { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 6px; }
-html[data-remote=tablet]:not([data-desk]) .sstv-col > h3.blabel { display: none; }      /* "Receiving" + Clear went up to the tuning row (sstv.js) */
-html[data-remote=tablet]:not([data-desk]) .sstv-col > .sstv-view { order: -2; flex: 0 0 100%; box-sizing: border-box; aspect-ratio: 4 / 3;
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-main { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-col { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 6px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-col > h3.blabel { display: none; }      /* "Receiving" + Clear went up to the tuning row (sstv.js) */
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-col > .sstv-view { order: -2; flex: 0 0 100%; box-sizing: border-box; aspect-ratio: 4 / 3;
   max-height: max(200px, calc(100dvh - 500px)); }          /* landscape: lower, the picture centred in it (same box on both sides) */
-html[data-remote=tablet]:not([data-desk]) .sstv-view canvas { width: 100%; height: 100%; object-fit: contain; }
-html[data-remote=tablet]:not([data-desk]) .sstv:not(.sstv-has) #sv-rx { min-height: 0; }
-html[data-remote=tablet]:not([data-desk]) .sstv-col > :is(.sstv-prog, .sstv-txbar) { flex: 0 0 100%; }
-html[data-remote=tablet]:not([data-desk]) .sstv-col > .sstv-ctl { display: contents; }
-html[data-remote=tablet]:not([data-desk]) .sstv-col :is(button:not(.tipi), label.btn, input:not([type=checkbox]):not([type=radio])) {
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-view canvas { width: 100%; height: 100%; object-fit: contain; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv:not(.sstv-has) #sv-rx { min-height: 0; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-col > :is(.sstv-prog, .sstv-txbar) { flex: 0 0 100%; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-col > .sstv-ctl { display: contents; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-col :is(button:not(.tipi), label.btn, input:not([type=checkbox]):not([type=radio])) {
   box-sizing: border-box; height: 32px !important; min-height: 32px !important; font-size: 13px !important; }
-html[data-remote=tablet]:not([data-desk]) .sstv-col .remote-dd { --dd-h: 32px; }
-html[data-remote=tablet]:not([data-desk]) .sstv-col label.btn { display: inline-flex; align-items: center; padding: 0 10px; }
-html[data-remote=tablet]:not([data-desk]) .sstv-ctl label { font-size: .72rem; gap: 4px; }
-html[data-remote=tablet]:not([data-desk]) .sstv-col .sstv-msg { flex: 1 1 12em; }
-html[data-remote=tablet]:not([data-desk]) .sstv-col #sv-dur, html[data-remote=tablet]:not([data-desk]) .sstv-col #sv-txstat { font-size: .74rem; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-col .remote-dd { --dd-h: 32px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-col label.btn { display: inline-flex; align-items: center; padding: 0 10px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-ctl label { font-size: .72rem; gap: 4px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-col .sstv-msg { flex: 1 1 12em; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-col #sv-dur, html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-col #sv-txstat { font-size: .74rem; }
 /* CW: the same rows as RTTY and JS8: the Mode box as RTTY's, keyer speed and Break-in with Pitch / Speed (cw.js moves them),
    the CQ / My call / 599 / 73 keys alone in their row */
-html[data-remote=tablet]:not([data-desk]) :is(#cw-mode-r, #rt-mode-r, #sv-mode-r, #j8-mode-r) { min-width: 104px; }   /* one Mode box size, DATA-U fits */
-html[data-remote=tablet]:not([data-desk]) .cw-scope .cw-keyer { display: inline-flex; align-items: center; gap: 6px 18px; }
-html[data-remote=tablet]:not([data-desk]) .cw-scope .cw-keyer[hidden] { display: none; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) :is(#cw-mode-r, #rt-mode-r, #sv-mode-r, #j8-mode-r) { min-width: 104px; }   /* one Mode box size, DATA-U fits */
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .cw-scope .cw-keyer { display: inline-flex; align-items: center; gap: 6px 18px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .cw-scope .cw-keyer[hidden] { display: none; }
 /* CW, RTTY and JS8: Log a contact in one row (QRZ beside Clear, not under it) */
-html[data-remote=tablet]:not([data-desk]) .qsop-form { flex-wrap: nowrap; }
-html[data-remote=tablet]:not([data-desk]) .qsop-form > label { min-width: 0; flex: 1 1 auto; }
-html[data-remote=tablet]:not([data-desk]) .qsop-form > label:is(:has(.qsop-rst)) { flex: 0 0 auto; }
-html[data-remote=tablet]:not([data-desk]) .qsop-form input { min-width: 0; width: 100%; }
-html[data-remote=tablet]:not([data-desk]) .qsop-form input.qsop-rst { width: 4.5em; }
-html[data-remote=tablet]:not([data-desk]) .qsop-form > :is(button, a.btn) { flex: 0 0 auto; align-self: flex-end; }
-html[data-remote=tablet]:not([data-desk]) .sstv-col > .sstv-ctl:last-of-type::before { content: ""; flex: 0 0 100%; height: 0; }   /* Send picture + Halt TX on their own line */
-html[data-remote=tablet]:not([data-desk]) #sv-pos { min-width: 96px; }
-html[data-remote=tablet]:not([data-desk]) .sstv-gallery > :not(.sstv-th) { grid-column: 1 / -1; }
-html[data-remote=tablet]:not([data-desk]) .qsop-form > a.btn { box-sizing: border-box; height: 36px; display: inline-flex; align-items: center; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .qsop-form { flex-wrap: nowrap; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .qsop-form > label { min-width: 0; flex: 1 1 auto; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .qsop-form > label:is(:has(.qsop-rst)) { flex: 0 0 auto; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .qsop-form input { min-width: 0; width: 100%; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .qsop-form input.qsop-rst { width: 4.5em; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .qsop-form > :is(button, a.btn) { flex: 0 0 auto; align-self: flex-end; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-col > .sstv-ctl:last-of-type::before { content: ""; flex: 0 0 100%; height: 0; }   /* Send picture + Halt TX on their own line */
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) #sv-pos { min-width: 96px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-gallery > :not(.sstv-th) { grid-column: 1 / -1; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .qsop-form > a.btn { box-sizing: border-box; height: 36px; display: inline-flex; align-items: center; }
 
 /* ---- Tablets, round 2 (Jorge, 10 Dec 2026): fewer rows and one key size on every digital screen ---- */
 /* one height (32 px, the size of Clear) and one type size for every key, box and drop-down of the digital screens */
-html[data-remote=tablet]:not([data-desk]) :is([data-pane=freedv], [data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8])
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) :is([data-pane=freedv], [data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8])
   :is(button:not(.tipi):not(.fdv-c):not(.js8-call):not(.sstv-open):not(.fdv-tune-btn):not([role=option]), a.btn, label.btn,
       input:not([type=checkbox]):not([type=radio]):not([type=range]), select) {
   box-sizing: border-box; height: 32px !important; min-height: 32px !important; font-size: 13px !important; }
-html[data-remote=tablet]:not([data-desk]) :is([data-pane=freedv], [data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8])
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) :is([data-pane=freedv], [data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8])
   :is(button:not(.tipi):not(.fdv-c):not(.js8-call):not(.sstv-open):not(.fdv-tune-btn):not([role=option]), a.btn, label.btn) { font-weight: 600; }
-html[data-remote=tablet]:not([data-desk]) :is([data-pane=freedv], [data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8]) .remote-dd { --dd-h: 32px; }
-html[data-remote=tablet]:not([data-desk]) :is([data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8]) :is(a.btn, label.btn) {
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) :is([data-pane=freedv], [data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8]) .remote-dd { --dd-h: 32px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) :is([data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8]) :is(a.btn, label.btn) {
   display: inline-flex; align-items: center; padding: 0 10px; }
-html[data-remote=tablet]:not([data-desk]) .ftx-wsjt button.ftx-colbtn { height: 32px !important; min-height: 32px !important; font-size: 13px !important; padding: 0 6px 0 13px !important; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .ftx-wsjt button.ftx-colbtn { height: 32px !important; min-height: 32px !important; font-size: 13px !important; padding: 0 6px 0 13px !important; }
 /* labels beside the boxes: one size */
-html[data-remote=tablet]:not([data-desk]) :is(.sstv-tune, .cw-ctl, .sstv-ctl, .ftx-top, .ftx-ctl, .ftx-wfbar, .qsop-form) label { font-size: .78rem; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) :is(.sstv-tune, .cw-ctl, .sstv-ctl, .ftx-top, .ftx-ctl, .ftx-wfbar, .qsop-form) label { font-size: .78rem; }
 /* TX Power in the top row (sstv / cw / rtty / js8 .js move it), to the left of the status chip */
-html[data-remote=tablet]:not([data-desk]) .ftx-top > [id$=-pwr] { display: inline-flex; align-items: center; min-width: 0; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .ftx-top > [id$=-pwr] { display: inline-flex; align-items: center; min-width: 0; }
 /* "Received" Copy / Clear (CW, RTTY), "Receiving" Clear (SSTV) and JS8's Clear at the end of the row above the box */
-html[data-remote=tablet]:not([data-desk]) :is(.sstv-tune, .cw-ctl) > h3.blabel { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 0 auto; }
-html[data-remote=tablet]:not([data-desk]) :is(.sstv-tune, .cw-ctl) > h3.blabel .ftx-hb { gap: 6px; }
-html[data-remote=tablet]:not([data-desk]) .cw-ctl > #j8-clear { margin-left: auto; }
-html[data-remote=tablet]:not([data-desk]) .sstv-tune { gap: 8px 16px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) :is(.sstv-tune, .cw-ctl) > h3.blabel { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 0 auto; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) :is(.sstv-tune, .cw-ctl) > h3.blabel .ftx-hb { gap: 6px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .cw-ctl > #j8-clear { margin-left: auto; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-tune { gap: 8px 16px; }
 /* RTTY: a wider Baud box */
-html[data-remote=tablet]:not([data-desk]) #rt-baud { min-width: 96px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) #rt-baud { min-width: 96px; }
 /* JS8: the two list columns start on the same line */
-html[data-remote=tablet]:not([data-desk]) .js8-main { align-items: start; }
-html[data-remote=tablet]:not([data-desk]) .js8-col > h3.blabel { display: flex; align-items: center; height: 32px; margin: 0 0 6px; }
-html[data-remote=tablet]:not([data-desk]) .cw-ctl > :is(#cw-info,#rt-info){flex:1 1 140px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .js8-main { align-items: start; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .js8-col > h3.blabel { display: flex; align-items: center; height: 32px; margin: 0 0 6px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .cw-ctl > :is(#cw-info,#rt-info){flex:1 1 140px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* SSTV (tablets): the transmit controls in one line under both pictures (sstv.js moves them), the pictures larger */
 .sstv-bar:empty { display: none; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 4px; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar > .sstv-ctl { display: contents; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: .78rem; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar label.btn { padding: 0 10px; flex: 0 0 auto; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar .sstv-msg { flex: 1 1 9em; min-width: 140px; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar .sstv-msg input { flex: 1 1 auto; min-width: 0; width: 100%; box-sizing: border-box; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar .remote-dd[data-for=sv-mode] { width: 160px !important; flex: 0 1 160px; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar .remote-dd[data-for=sv-fit] { width: 104px !important; flex: 0 1 104px; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar .remote-dd[data-for=sv-pos] { flex: 0 0 auto; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar .remote-ddbtn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar :is(button, #sv-dur, #sv-txstat) { flex: 0 0 auto; white-space: nowrap; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar :is(#sv-dur, #sv-txstat) { font-size: .74rem; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar #sv-txstat:empty { display: none; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 4px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar > .sstv-ctl { display: contents; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: .78rem; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar label.btn { padding: 0 10px; flex: 0 0 auto; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar .sstv-msg { flex: 1 1 9em; min-width: 140px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar .sstv-msg input { flex: 1 1 auto; min-width: 0; width: 100%; box-sizing: border-box; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar .remote-dd[data-for=sv-mode] { width: 160px !important; flex: 0 1 160px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar .remote-dd[data-for=sv-fit] { width: 104px !important; flex: 0 1 104px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar .remote-dd[data-for=sv-pos] { flex: 0 0 auto; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar .remote-ddbtn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar :is(button, #sv-dur, #sv-txstat) { flex: 0 0 auto; white-space: nowrap; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar :is(#sv-dur, #sv-txstat) { font-size: .74rem; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar #sv-txstat:empty { display: none; }
 /* SSTV (tablets, Jorge 10 Dec 2026): each picture box 4:3 and centred in its half (height limited in landscape, width never
    past its column); the transmit bar in two centred lines, the second from Message on */
-html[data-remote=tablet]:not([data-desk]) .sstv-col { --svh: max(220px, calc(100dvh - 430px)); }
-html[data-remote=tablet]:not([data-desk]) .sstv-col > .sstv-view { flex: 0 0 auto; max-height: none;
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-col { --svh: max(220px, calc(100dvh - 430px)); }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-col > .sstv-view { flex: 0 0 auto; max-height: none;
   width: min(100%, calc(var(--svh) * 4 / 3)); height: auto; aspect-ratio: 4 / 3; margin: 0 auto; }
-html[data-remote=tablet]:not([data-desk]) .sstv-col > :is(.sstv-prog, .sstv-txbar) { flex: 0 0 min(100%, calc(var(--svh) * 4 / 3)); margin: 0 auto; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar { justify-content: center; max-width: 100%; box-sizing: border-box; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar::after { content: ""; order: 1; flex: 0 0 100%; height: 0; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar :is(.sstv-msg, label:has(#sv-pos), #sv-send, #sv-halt, #sv-txstat) { order: 2; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar .remote-dd[data-for=sv-pos] { order: 2; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar .sstv-msg { flex: 0 1 340px; min-width: 160px; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar .remote-dd[data-for=sv-mode] { width: 210px !important; flex: 0 1 210px; }
-html[data-remote=tablet]:not([data-desk]) .sstv-bar .remote-dd[data-for=sv-fit] { width: 140px !important; flex: 0 1 140px; }
-@media (max-width: 800px) { html[data-remote=tablet]:not([data-desk]) .sstv-bar .remote-dd[data-for=sv-mode] { width: 170px !important; } html[data-remote=tablet]:not([data-desk]) .sstv-bar .remote-dd[data-for=sv-fit] { width: 120px !important; } }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-col > :is(.sstv-prog, .sstv-txbar) { flex: 0 0 min(100%, calc(var(--svh) * 4 / 3)); margin: 0 auto; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar { justify-content: center; max-width: 100%; box-sizing: border-box; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar::after { content: ""; order: 1; flex: 0 0 100%; height: 0; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar :is(.sstv-msg, label:has(#sv-pos), #sv-send, #sv-halt, #sv-txstat) { order: 2; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar .remote-dd[data-for=sv-pos] { order: 2; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar .sstv-msg { flex: 0 1 340px; min-width: 160px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar .remote-dd[data-for=sv-mode] { width: 210px !important; flex: 0 1 210px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar .remote-dd[data-for=sv-fit] { width: 140px !important; flex: 0 1 140px; }
+@media (max-width: 800px) { html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar .remote-dd[data-for=sv-mode] { width: 170px !important; } html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-bar .remote-dd[data-for=sv-fit] { width: 120px !important; } }
 /* Tablets: the tuning-step box wide enough for "2.5 kHz" (Jorge, 10 Dec 2026), the same on every digital screen */
-html[data-remote=tablet]:not([data-desk]) :is(#cw-step, #rt-step, #sv-step, #j8-step) { min-width: 104px; }
-html[data-remote=tablet]:not([data-desk]) .remote-dd:is([data-for=cw-step], [data-for=rt-step], [data-for=sv-step], [data-for=j8-step]) { width: 104px !important; flex: 0 0 104px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) :is(#cw-step, #rt-step, #sv-step, #j8-step) { min-width: 104px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .remote-dd:is([data-for=cw-step], [data-for=rt-step], [data-for=sv-step], [data-for=j8-step]) { width: 104px !important; flex: 0 0 104px; }
 /* SSTV pictures larger: they fill their half of the screen unless the screen is very low */
-html[data-remote=tablet]:not([data-desk]) .sstv-col { --svh: max(240px, calc(100dvh - 360px)); }
-html[data-remote=tablet]:not([data-desk]) .sstv-main { gap: 10px; }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-col { --svh: max(240px, calc(100dvh - 360px)); }
+html[data-remote=tablet]:is(:not([data-desk]), [data-desk2]) .sstv-main { gap: 10px; }
 
 /* ---- Wide computers, 1400 px and up (Jorge, 10 Dec 2026: "the same desktop as my other app on radio remote, the screen for the 991a,
    without the bottom div, and the present navbar and a screen for the live band activity and the radio at the right, that screen will
@@ -1079,3 +1079,11 @@ html[data-desk2] [data-pane=ftx] .ftx-wfbar .helptext { display: none; }
 html[data-desk2] [data-pane=ftx] .ftx-list { height: max(200px, calc(var(--desk2-h) - 430px)); }      /* decodes fill the column, the QSO messages stay in sight */
 /* wide computers: the Squelch / Tone boxes only when they are in use (FM), so the frequency box keeps its height on short windows */
 html[data-desk2][data-remote=tablet] .remote-bmf .remote-sq > .arow[hidden] { display: none !important; }
+/* wide computers (Jorge, 10 Dec 2026: "on ft8/ft4 remove frequency as we have it on side of the screens and this can be on all digital
+   modes"): no dial frequency box on the digital screens, the radio beside them shows it */
+html[data-desk2] :is([data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8]) .ftx-freq { display: none !important; }
+/* wide computers, FreeDV open: FreeDV transmits the operator's voice, so its PTT bar comes back, under the FreeDV screen in the
+   right-hand column (the other digital modes transmit from the Pi with their own keys) */
+html[data-desk2][data-remote=tablet] .app[data-tab=radio][data-side=freedv] .layout { grid-template-areas: "rad dig" "rad ptt" !important; grid-template-rows: auto auto; row-gap: 8px; }
+html[data-desk2][data-remote=tablet] .app.app[data-tab=radio][data-side=freedv] [data-pane=ptt] { display: block !important; grid-area: ptt !important; position: static !important; margin: 0 !important; }
+html[data-desk2][data-remote=tablet] .app[data-tab=radio][data-side=freedv] [data-pane=freedv] { height: calc(var(--desk2-h) - var(--ptt-h, 90px) - 8px); }
