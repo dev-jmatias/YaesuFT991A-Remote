@@ -1210,12 +1210,20 @@ html[data-desk2][data-remote=tablet] .app[data-modal=settings] .layout { positio
   padding: 14px 16px 16px !important; background: var(--bg); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 24px 70px rgba(0, 0, 0, .7); }
 html[data-desk2][data-remote=tablet] .app[data-modal=settings] > .setback { display: block !important; position: fixed; left: 0; right: 0; top: 0; bottom: var(--tabs-h, 56px); z-index: 39; background: rgba(0, 0, 0, .6); }
 html[data-desk2][data-remote=tablet] .app[data-modal=settings] .remote-subs > .setclose { display: inline-flex !important; align-items: center; margin-left: auto; padding: 0 14px; }
-/* Reverse (every layout; Jorge, 10 Dec 2026): a row after Squelch and Tone. Wide computers: always shown, the same height as theirs */
-html .app .revrow[hidden] { display: none !important; }       /* phones and tablets: shown in the FM modes, like Tone */
-html[data-desk2][data-remote=tablet] .app .rt-side .revrow, html[data-desk2][data-remote=tablet] .app .rt-side .revrow[hidden] { display: grid !important; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; grid-column: 1 / -1; }
-html[data-desk2][data-remote=tablet] .app .rt-side .revrow > button { height: 30px; min-height: 30px; padding: 0 18px; justify-self: start; }
-html[data-desk2][data-remote=tablet] .app .rt-side .revrow > button.on { background: var(--amber, #f0a020); color: #111; border-color: transparent; }
-html[data-desk2][data-remote=tablet] .app .rt-side .revrow .aval { color: var(--dim); font-size: .78rem; }
+/* Reverse (every layout; Jorge, 10 Dec 2026: "place the rev button inline with squelch and tone"): the third box on the Squelch / Tone line */
+html .app .revrow[hidden] { display: none !important; }
+html[data-remote] .remote-sq > .revrow .aval { display: none; }
+html[data-remote]:not([data-remote=tablet]) .remote-sq > .revrow:not([hidden]) { flex: 0 0 auto; grid-template-columns: auto; }
+html[data-remote]:not([data-remote=tablet]) .remote-sq > .revrow .alabel { display: none; }
+html[data-remote]:not([data-remote=tablet]) .remote-sq > .revrow > button { grid-column: 1 !important; min-height: 28px; height: 28px; padding: 0 12px; }
+/* tablets and wide computers: Squelch | Tone | REV, REV as narrow as its key */
+html[data-remote=tablet] .remote-bmf .remote-sq { display: grid !important; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; margin: 0; min-height: 0; }
+html[data-remote=tablet] .remote-bmf .remote-sq > .revrow > button { grid-column: 1 / -1; grid-row: 2; height: 36px; min-height: 36px; min-width: 76px; position: relative; z-index: 1; margin: 0; }
+html[data-remote=tablet] .remote-bmf .remote-sq > .revrow::before { display: none; }
+html[data-desk2][data-remote=tablet] .remote-bmf .remote-sq > .revrow, html[data-desk2][data-remote=tablet] .remote-bmf .remote-sq > .revrow[hidden] { display: grid !important; }
+html[data-desk2][data-remote=tablet] .remote-bmf .remote-sq > .revrow > button { height: 30px; min-height: 30px; }
+html[data-desk2][data-remote=tablet] .remote-bmf .remote-sq:has(> .tonerow[hidden]) > .sqlrow { grid-column: 1 / 3; }
+.revrow > button.on { background: var(--amber, #f0a020); color: #111; border-color: transparent; }
 /* Admin > Config > DX cluster: the commands box like the other inputs */
 .cfg textarea[name="dxcluster.commands"] { width: 100%; box-sizing: border-box; background: var(--input); color: var(--text); border: 1px solid var(--line2); border-radius: 6px; padding: 6px 8px; font: inherit; resize: vertical; }
 html[data-desk2] [data-pane=dxc] .dx-settings { height: 30px; min-height: 30px; padding: 0 12px; margin-left: 8px; }

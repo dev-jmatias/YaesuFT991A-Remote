@@ -272,10 +272,10 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     line.append(band.w, mode.w);
     host.append(line);
     bandBox.closest(".block").before(host.closest(".block"));             // where the band block was
-    // Squelch and Tone on one line of fixed height under it (reserved even when empty, so FM does not push the page down), the DG-ID hint after
+    // Squelch, Tone and REV on one line of fixed height under it (REV inline: Jorge, 10 Dec 2026) (reserved even when empty, so FM does not push the page down), the DG-ID hint after
     const sqLine = el(`<div class="sqltone remote-sq"></div>`);
     host.append(sqLine);
-    for (const x of [...modeBox.children].filter((x) => x !== modeRow)) (x.matches(".sqlrow, .tonerow") ? sqLine : host).append(x);
+    for (const x of [...modeBox.children].filter((x) => x !== modeRow)) (x.matches(".sqlrow, .tonerow, .revrow") ? sqLine : host).append(x);
     bandBox.closest(".block").hidden = true;
     modeBox.closest(".block").hidden = true;
     parts.push({ update() {
