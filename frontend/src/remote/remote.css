@@ -1035,3 +1035,9 @@ html[data-remote=tablet]:not([data-desk]) .sstv-bar .sstv-msg { flex: 0 1 340px;
 html[data-remote=tablet]:not([data-desk]) .sstv-bar .remote-dd[data-for=sv-mode] { width: 210px !important; flex: 0 1 210px; }
 html[data-remote=tablet]:not([data-desk]) .sstv-bar .remote-dd[data-for=sv-fit] { width: 140px !important; flex: 0 1 140px; }
 @media (max-width: 800px) { html[data-remote=tablet]:not([data-desk]) .sstv-bar .remote-dd[data-for=sv-mode] { width: 170px !important; } html[data-remote=tablet]:not([data-desk]) .sstv-bar .remote-dd[data-for=sv-fit] { width: 120px !important; } }
+/* Tablets: the tuning-step box wide enough for "2.5 kHz" (Jorge, 10 Dec 2026), the same on every digital screen */
+html[data-remote=tablet]:not([data-desk]) :is(#cw-step, #rt-step, #sv-step, #j8-step) { min-width: 104px; }
+html[data-remote=tablet]:not([data-desk]) .remote-dd:is([data-for=cw-step], [data-for=rt-step], [data-for=sv-step], [data-for=j8-step]) { width: 104px !important; flex: 0 0 104px; }
+/* SSTV pictures larger: they fill their half of the screen unless the screen is very low */
+html[data-remote=tablet]:not([data-desk]) .sstv-col { --svh: max(240px, calc(100dvh - 360px)); }
+html[data-remote=tablet]:not([data-desk]) .sstv-main { gap: 10px; }
