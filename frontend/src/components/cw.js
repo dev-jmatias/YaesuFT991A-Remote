@@ -1,5 +1,5 @@
 import { api } from "../api.js";
-import { el, pref } from "../util.js";
+import { el, pref, tabletMoves } from "../util.js";
 import { soundGuard } from "./digital-sound.js";
 import { createQsoPanel, pickCallsign } from "./qso-panel.js";
 import { createTxPower } from "./controls.js";
@@ -69,6 +69,10 @@ export function createCw(host, ctx) {
   </div>`);
   host.append(root);
   const $ = (id) => root.querySelector("#" + id);
+  tabletMoves([
+    [$("cw-pwr"), (n) => root.querySelector(".ftx-top > .ftx-timebox").before(n)],          // TX Power into the top row
+    [$("cw-copy").closest("h3"), (n) => $("cw-info").after(n)],                         // "Received" Copy / Clear at the end of the Pitch row
+  ], signal);
   const can = () => !viewer;                                   // control is always on: the server hands it to the page that acts
   const sound = soundGuard(ctx, "cwSound", $("cw-snd"));
   const my = () => (info.callsign || "").toUpperCase();

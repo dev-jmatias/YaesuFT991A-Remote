@@ -943,14 +943,12 @@ html[data-remote] .ftx-wsjt button.ftx-colbtn { height: 28px !important; min-hei
 html[data-remote=tablet]:not([data-desk]) .ftx > :is(.ftx-top, .ftx-wfwrap, .ftx-scale) { order: -1; }
 html[data-remote=tablet]:not([data-desk]) .ftx-wfwrap canvas { height: 84px; }
 @media (orientation: landscape) { html[data-remote=tablet]:not([data-desk]) .ftx-wfwrap canvas { height: 64px; } }
-html[data-remote=tablet]:not([data-desk]) [data-pane=ftx] button.ftx-clear { height: 28px !important; min-height: 28px !important; font-size: 12px !important;
-  font-weight: 700; padding: 0 8px 0 12px !important; }
 html[data-remote=tablet]:not([data-desk]) [data-pane=ftx] .ftx-hb { gap: 6px; }
 /* SSTV: receive and transmit side by side in both orientations, the two picture boxes the same size (4:3) on the same line; every
    transmit control in one wrapping row of 32 px keys and boxes under its picture */
 html[data-remote=tablet]:not([data-desk]) .sstv-main { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; }
 html[data-remote=tablet]:not([data-desk]) .sstv-col { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 6px; }
-html[data-remote=tablet]:not([data-desk]) .sstv-col > h3.blabel { order: -3; flex: 0 0 100%; display: flex; align-items: center; height: 32px; margin: 0; }
+html[data-remote=tablet]:not([data-desk]) .sstv-col > h3.blabel { display: none; }      /* "Receiving" + Clear went up to the tuning row (sstv.js) */
 html[data-remote=tablet]:not([data-desk]) .sstv-col > .sstv-view { order: -2; flex: 0 0 100%; box-sizing: border-box; aspect-ratio: 4 / 3;
   max-height: max(200px, calc(100dvh - 500px)); }          /* landscape: lower, the picture centred in it (same box on both sides) */
 html[data-remote=tablet]:not([data-desk]) .sstv-view canvas { width: 100%; height: 100%; object-fit: contain; }
@@ -979,5 +977,32 @@ html[data-remote=tablet]:not([data-desk]) .qsop-form > :is(button, a.btn) { flex
 html[data-remote=tablet]:not([data-desk]) .sstv-col > .sstv-ctl:last-of-type::before { content: ""; flex: 0 0 100%; height: 0; }   /* Send picture + Halt TX on their own line */
 html[data-remote=tablet]:not([data-desk]) #sv-pos { min-width: 96px; }
 html[data-remote=tablet]:not([data-desk]) .sstv-gallery > :not(.sstv-th) { grid-column: 1 / -1; }
-html[data-remote=tablet]:not([data-desk]) .sstv-col > h3.blabel .ftx-hb { margin-left: 10px; }
 html[data-remote=tablet]:not([data-desk]) .qsop-form > a.btn { box-sizing: border-box; height: 36px; display: inline-flex; align-items: center; }
+
+/* ---- Tablets, round 2 (Jorge, 10 Dec 2026): fewer rows and one key size on every digital screen ---- */
+/* one height (32 px, the size of Clear) and one type size for every key, box and drop-down of the digital screens */
+html[data-remote=tablet]:not([data-desk]) :is([data-pane=freedv], [data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8])
+  :is(button:not(.tipi):not(.fdv-c):not(.js8-call):not(.sstv-open):not(.fdv-tune-btn):not([role=option]), a.btn, label.btn,
+      input:not([type=checkbox]):not([type=radio]):not([type=range]), select) {
+  box-sizing: border-box; height: 32px !important; min-height: 32px !important; font-size: 13px !important; }
+html[data-remote=tablet]:not([data-desk]) :is([data-pane=freedv], [data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8])
+  :is(button:not(.tipi):not(.fdv-c):not(.js8-call):not(.sstv-open):not(.fdv-tune-btn):not([role=option]), a.btn, label.btn) { font-weight: 600; }
+html[data-remote=tablet]:not([data-desk]) :is([data-pane=freedv], [data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8]) .remote-dd { --dd-h: 32px; }
+html[data-remote=tablet]:not([data-desk]) :is([data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8]) :is(a.btn, label.btn) {
+  display: inline-flex; align-items: center; padding: 0 10px; }
+html[data-remote=tablet]:not([data-desk]) .ftx-wsjt button.ftx-colbtn { height: 32px !important; min-height: 32px !important; font-size: 13px !important; padding: 0 6px 0 13px !important; }
+/* labels beside the boxes: one size */
+html[data-remote=tablet]:not([data-desk]) :is(.sstv-tune, .cw-ctl, .sstv-ctl, .ftx-top, .ftx-ctl, .ftx-wfbar, .qsop-form) label { font-size: .78rem; }
+/* TX Power in the top row (sstv / cw / rtty / js8 .js move it), to the left of the status chip */
+html[data-remote=tablet]:not([data-desk]) .ftx-top > [id$=-pwr] { display: inline-flex; align-items: center; min-width: 0; }
+/* "Received" Copy / Clear (CW, RTTY), "Receiving" Clear (SSTV) and JS8's Clear at the end of the row above the box */
+html[data-remote=tablet]:not([data-desk]) :is(.sstv-tune, .cw-ctl) > h3.blabel { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 0 auto; }
+html[data-remote=tablet]:not([data-desk]) :is(.sstv-tune, .cw-ctl) > h3.blabel .ftx-hb { gap: 6px; }
+html[data-remote=tablet]:not([data-desk]) .cw-ctl > #j8-clear { margin-left: auto; }
+html[data-remote=tablet]:not([data-desk]) .sstv-tune { gap: 8px 16px; }
+/* RTTY: a wider Baud box */
+html[data-remote=tablet]:not([data-desk]) #rt-baud { min-width: 96px; }
+/* JS8: the two list columns start on the same line */
+html[data-remote=tablet]:not([data-desk]) .js8-main { align-items: start; }
+html[data-remote=tablet]:not([data-desk]) .js8-col > h3.blabel { display: flex; align-items: center; height: 32px; margin: 0 0 6px; }
+html[data-remote=tablet]:not([data-desk]) .cw-ctl > :is(#cw-info,#rt-info){flex:1 1 140px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

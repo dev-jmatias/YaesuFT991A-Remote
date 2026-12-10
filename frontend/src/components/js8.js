@@ -1,5 +1,5 @@
 import { api } from "../api.js";
-import { el, pref } from "../util.js";
+import { el, pref, tabletMoves } from "../util.js";
 import { soundGuard } from "./digital-sound.js";
 import { createQsoPanel, pickCallsign, CALL_RE } from "./qso-panel.js";
 import { createTxPower } from "./controls.js";
@@ -84,6 +84,10 @@ export function createJs8(host, ctx) {
   </div>`);
   host.append(root);
   const $ = (id) => root.querySelector("#" + id);
+  tabletMoves([
+    [$("j8-pwr"), (n) => root.querySelector(".ftx-top > .ftx-timebox").before(n)],          // TX Power into the top row
+    [$("j8-clear"), (n) => $("j8-info").after(n)],                                        // Clear into the Speed row: both list titles the same height
+  ], signal);
   const can = () => !viewer;                                   // control is always on: the server hands it to the page that acts
   const my = () => (info.settings.callsign || "").toUpperCase();
   const sound = soundGuard(ctx, "js8Sound", $("j8-snd"));

@@ -1,5 +1,5 @@
 import { api } from "../api.js";
-import { el, pref } from "../util.js";
+import { el, pref, tabletMoves } from "../util.js";
 import { soundGuard } from "./digital-sound.js";
 import { createQsoPanel, pickCallsign } from "./qso-panel.js";
 import { createTxPower } from "./controls.js";
@@ -72,6 +72,10 @@ export function createRtty(host, ctx) {
   </div>`);
   host.append(root);
   const $ = (id) => root.querySelector("#" + id);
+  tabletMoves([
+    [$("rt-pwr"), (n) => root.querySelector(".ftx-top > .ftx-timebox").before(n)],          // TX Power into the top row
+    [$("rt-copy").closest("h3"), (n) => $("rt-info").after(n)],                         // "Received" Copy / Clear at the end of the Baud row
+  ], signal);
   const can = () => !viewer;                                   // control is always on: the server hands it to the page that acts
   const admin = S.user.role === "admin";
   const my = () => (info.settings.callsign || "").toUpperCase();

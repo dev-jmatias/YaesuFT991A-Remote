@@ -1,5 +1,5 @@
 import { api, apiRaw } from "../api.js";
-import { el, pref } from "../util.js";
+import { el, pref, tabletMoves } from "../util.js";
 import { soundGuard } from "./digital-sound.js";
 import { createSquelch, createTxPower } from "./controls.js";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -70,6 +70,10 @@ export function createSstv(host, ctx) {
   </div>`);
   host.append(root);
   const $ = (id) => root.querySelector("#" + id);
+  tabletMoves([
+    [$("sv-pwr"), (n) => root.querySelector(".ftx-top > .ftx-timebox").before(n)],          // TX Power into the top row
+    [$("sv-clear").closest("h3"), (n) => root.querySelector(".sstv-tune").append(n)],    // "Receiving" and Clear at the end of the tuning row
+  ], signal);
   const can = () => !viewer;                                   // control is always on: the server hands it to the page that acts
   const my = () => (info.settings.callsign || "").toUpperCase();
   const mode = () => info.modes.find((m) => m.key === $("sv-mode").value) || info.modes[0] || { key: "robot36", name: "Robot 36", w: 320, h: 240, seconds: 36 };
