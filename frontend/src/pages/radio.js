@@ -472,6 +472,9 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
       // keeps running and the operator switches it off on its own screen.
       if (from !== to) ui.hooks = (ui.hooks || Promise.resolve()).then(async () => {
         const kept = await ctx[DIGITAL[from]?.[1]]?.(false, !DIGITAL[to]);
+        // a mode left running from the Radio tab (say FT8, then Radio, then JS8) is switched off too: two modes on at once share the
+        // radio's audio and the first one decodes nothing (seen on the Pi, 10 Dec 2026). For a mode that is not running this does nothing.
+        if (DIGITAL[to]) for (const k of Object.keys(DIGITAL)) if (k !== from && k !== to) await ctx[DIGITAL[k][1]]?.(false);
         await ctx[DIGITAL[to]?.[1]]?.(true);
         if (kept && !DIGITAL[to]) toast(`${DIGITAL[from][0]} is still running. Switch it off on its own screen when you are done.`);
       });
