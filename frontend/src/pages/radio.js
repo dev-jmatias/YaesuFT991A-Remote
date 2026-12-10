@@ -41,7 +41,7 @@ const DIGITAL = { freedv: ["FreeDV", "freedvActive"], ftx: ["FT8/FT4", "ftxActiv
 // Phones and tablets (narrower than 1100 px): the page of Radio Remote's remote.html (its look and layout, carried over Dec 2026). main.js sets
 // <html data-remote="phone"> (narrower than 700 px, or short) or "tablet"; a change between the two rebuilds the page, a change across
 // 1100 px reloads it. Tabs: Radio, Digital (kept on every screen, Jorge 9 Dec 2026: all of the digital screens, with their switch at the
-// top) and Settings, which holds Filters, Audio & Levels and the top bar's buttons (Awake, Full, Help, Admin, Account, Sign out).
+// top; on tablets each digital screen is a bar button of its own, Jorge 10 Dec 2026) and Settings, which holds Filters, Audio & Levels and the top bar's buttons (Awake, Full, Help, Admin, Account, Sign out).
 // The radio's menu is on the wide page.
 
 const isDesk = () => document.documentElement.hasAttribute("data-desk");
@@ -432,7 +432,10 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     helpTips(view);                                                   // the digital screens' help text behind (i) keys
     if (menuOk) parts.push(createMenu(pane("menu", ""), ctx));
     const sw = screens.length ? pane("digsw", "", "digsw") : null;
-    if (screens.length) tabs.push(["digital", "Digital"]);            // the Digital tab on every screen (phones, tablets and wide screens)
+    if (screens.length) tabs.push(["digital", "Digital"]);            // the Digital tab (phones; hidden on tablets and computers, see go)
+    // tablets (Jorge, 10 Dec 2026: "on tablets move the digital tabs for the botton nav bar, removing single digital tab"): each digital
+    // screen is a button of its own in the bottom bar, between Radio and Settings; go() shows them only on a tablet that is not the desktop
+    if (remote) for (const k of screens) tabs.push(["dig:" + k, DIGITAL[k][0]]);
     if (remote) {                                                       // phones and tablets: the top bar's buttons live in a Settings tab
       const sp = pane("settings", "", "remote-settings");
       const SUBS = [["general", "General"], ["filters", "Filters"], ["audio", "Audio & Levels"]];
@@ -479,8 +482,11 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
       const desk = isDesk();
       view.dataset.tab = tab; view.dataset.dig = dig;
       if (remote && tab === "settings" && ui.sub === "menu") view.querySelector('.remote-subs [data-s="general"]')?.click();   // left the Radio menu by the Settings tab
+      const tabNav = document.documentElement.dataset.remote === "tablet" && !desk;   // tablets: one bar button per digital screen
+      view.classList.toggle("tabnav", tabNav);
       nav.querySelectorAll("button").forEach((x) => {
-        if (x.dataset.t === "digital") x.hidden = desk;
+        if (x.dataset.t === "digital") x.hidden = desk || tabNav;
+        if (x.dataset.t.startsWith("dig:")) x.hidden = !tabNav;
         x.classList.toggle("active", x.dataset.t === tab || (tab === "digital" && x.dataset.t === `dig:${dig}`) || (remote && tab === "menu" && x.dataset.t === "settings") || (desk && tab === "digital" && x.dataset.t === "radio"));
       });
       view.querySelectorAll(".digsw button, .digbar button").forEach((x) => x.classList.toggle("active", x.dataset.d === (tab === "digital" ? dig : desk ? "" : dig)));

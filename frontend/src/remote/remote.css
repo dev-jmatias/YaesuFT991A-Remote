@@ -873,3 +873,9 @@ html[data-remote] [data-pane=menu] .menu-top #mn-st { flex: 1 0 100%; font-size:
 html[data-remote] [data-pane=menu] .menu-top label:has(#mn-g) { flex: 0 0 150px; }
 html[data-remote=phone] [data-pane=menu] .menu-top :is(button, a.btn, label.btn) { flex: 1 1 auto; }
 html[data-remote=phone] [data-pane=menu] .menu-top label:has(#mn-g) { flex: 1 1 120px; }
+
+/* Tablets (not the desktop): every digital screen is a button of the bottom bar (Radio | FreeDV | FT8/FT4 | SSTV | CW | RTTY | JS8 |
+   Settings, even widths on one row), so the switch row at the top of the digital screens goes (Jorge, 10 Dec 2026) */
+html[data-remote=tablet] .app.tabnav [data-pane=digsw] { display: none !important; }
+html[data-remote=tablet] .app.tabnav .tabs { display: flex; flex-wrap: nowrap; gap: 6px; }
+html[data-remote=tablet] .app.tabnav .tabs > button:not([hidden]) { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
