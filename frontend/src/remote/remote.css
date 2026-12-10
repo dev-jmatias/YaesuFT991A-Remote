@@ -1006,3 +1006,21 @@ html[data-remote=tablet]:not([data-desk]) #rt-baud { min-width: 96px; }
 html[data-remote=tablet]:not([data-desk]) .js8-main { align-items: start; }
 html[data-remote=tablet]:not([data-desk]) .js8-col > h3.blabel { display: flex; align-items: center; height: 32px; margin: 0 0 6px; }
 html[data-remote=tablet]:not([data-desk]) .cw-ctl > :is(#cw-info,#rt-info){flex:1 1 140px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* SSTV (tablets): the transmit controls in one line under both pictures (sstv.js moves them), the pictures larger */
+.sstv-bar:empty { display: none; }
+html[data-remote=tablet]:not([data-desk]) .sstv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 4px; }
+@media (orientation: landscape) { html[data-remote=tablet]:not([data-desk]) .sstv-bar { flex-wrap: nowrap; } }
+html[data-remote=tablet]:not([data-desk]) .sstv-bar > .sstv-ctl { display: contents; }
+html[data-remote=tablet]:not([data-desk]) .sstv-bar label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: .78rem; }
+html[data-remote=tablet]:not([data-desk]) .sstv-bar label.btn { padding: 0 10px; flex: 0 0 auto; }
+html[data-remote=tablet]:not([data-desk]) .sstv-bar .sstv-msg { flex: 1 1 9em; min-width: 140px; }
+html[data-remote=tablet]:not([data-desk]) .sstv-bar .sstv-msg input { flex: 1 1 auto; min-width: 0; width: 100%; box-sizing: border-box; }
+html[data-remote=tablet]:not([data-desk]) .sstv-bar .remote-dd[data-for=sv-mode] { width: 160px !important; flex: 0 1 160px; }
+html[data-remote=tablet]:not([data-desk]) .sstv-bar .remote-dd[data-for=sv-fit] { width: 104px !important; flex: 0 1 104px; }
+html[data-remote=tablet]:not([data-desk]) .sstv-bar .remote-dd[data-for=sv-pos] { flex: 0 0 auto; }
+html[data-remote=tablet]:not([data-desk]) .sstv-bar .remote-ddbtn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-remote=tablet]:not([data-desk]) .sstv-bar :is(button, #sv-dur, #sv-txstat) { flex: 0 0 auto; white-space: nowrap; }
+html[data-remote=tablet]:not([data-desk]) .sstv-bar :is(#sv-dur, #sv-txstat) { font-size: .74rem; }
+html[data-remote=tablet]:not([data-desk]) .sstv-bar #sv-txstat:empty { display: none; }
+html[data-remote=tablet]:not([data-desk]) .sstv-col > .sstv-view { max-height: max(240px, calc(100dvh - 390px)); }
+@media (orientation: landscape) { html[data-remote=tablet]:not([data-desk]) .sstv-bar { gap: 6px; } }

@@ -74,6 +74,10 @@ export function createSstv(host, ctx) {
     [$("sv-pwr"), (n) => root.querySelector(".ftx-top > .ftx-timebox").before(n)],          // TX Power into the top row
     [$("sv-clear").closest("h3"), (n) => root.querySelector(".sstv-tune").append(n)],    // "Receiving" and Clear at the end of the tuning row
   ], signal);
+  // Tablets: every transmit control in one line under both pictures (Jorge, 10 Dec 2026), so the two pictures can be larger
+  const svBar = el(`<div class="row sstv-bar"></div>`);
+  root.querySelector(".sstv-main").after(svBar);
+  tabletMoves([...root.querySelectorAll(".sstv-col .sstv-ctl")].map((r) => [r, (n) => svBar.append(n)]), signal);
   const can = () => !viewer;                                   // control is always on: the server hands it to the page that acts
   const my = () => (info.settings.callsign || "").toUpperCase();
   const mode = () => info.modes.find((m) => m.key === $("sv-mode").value) || info.modes[0] || { key: "robot36", name: "Robot 36", w: 320, h: 240, seconds: 36 };
