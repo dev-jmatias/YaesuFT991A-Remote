@@ -1076,7 +1076,6 @@ html[data-desk2][data-remote=tablet] .app[data-tab=radio] :is([data-pane=freedv]
 /* no waterfall on this layout: FT8/FT4 without its waterfall and its Hz scale (the TX audio frequency is typed in its box) */
 html[data-desk2] [data-pane=ftx] :is(.ftx-wfwrap, .ftx-scale) { display: none !important; }
 html[data-desk2] [data-pane=ftx] .ftx-wfbar .helptext { display: none; }
-html[data-desk2] [data-pane=ftx] .ftx-list { height: max(200px, calc(var(--desk2-h) - 430px)); }      /* decodes fill the column, the QSO messages stay in sight */
 /* wide computers: the Squelch / Tone boxes only when they are in use (FM), so the frequency box keeps its height on short windows */
 html[data-desk2][data-remote=tablet] .remote-bmf .remote-sq > .arow[hidden] { display: none !important; }
 /* wide computers (Jorge, 10 Dec 2026: "on ft8/ft4 remove frequency as we have it on side of the screens and this can be on all digital
@@ -1087,3 +1086,39 @@ html[data-desk2] :is([data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pa
 html[data-desk2][data-remote=tablet] .app[data-tab=radio][data-side=freedv] .layout { grid-template-areas: "rad dig" "rad ptt" !important; grid-template-rows: auto auto; row-gap: 8px; }
 html[data-desk2][data-remote=tablet] .app.app[data-tab=radio][data-side=freedv] [data-pane=ptt] { display: block !important; grid-area: ptt !important; position: static !important; margin: 0 !important; }
 html[data-desk2][data-remote=tablet] .app[data-tab=radio][data-side=freedv] [data-pane=freedv] { height: calc(var(--desk2-h) - var(--ptt-h, 90px) - 8px); }
+/* wide computers (Jorge, 10 Dec 2026: "lets make some room for the sqelsh area making the tuning step and vfo tools buttons narrower and
+   reduce bottom gap and bottom navbar", "squelsh area can be allways visible"): lower Tuning step / VFO tools keys, a lower bottom bar and
+   a smaller gap above it, and the Squelch slider shown in every mode (the radio's squelch works in every mode; Tone stays FM-only) */
+html[data-desk2][data-remote=tablet] .app .rt-side .block.tuning .steprow > :is(button, select, .remote-dd-auto), html[data-desk2][data-remote=tablet] .rt-side .steprow > .remote-dd-auto > .remote-ddbtn {
+  height: 30px !important; min-height: 30px !important; }
+html[data-desk2][data-remote=tablet] .rt-side .steprow { row-gap: 4px !important; }
+html[data-desk2][data-remote=tablet] .remote-vfot .vfob-ctl { gap: 4px; }
+html[data-desk2][data-remote=tablet] .remote-vfot .vfob-ctl :is(button, input) { height: 30px !important; min-height: 30px !important; }
+html[data-desk2][data-remote=tablet] :is(.rt-side .block.tuning, .remote-vfot, .remote-bmf, .remote-rec) > h3.blabel { margin-bottom: 4px; }
+html[data-desk2][data-remote=tablet] .tabs { padding-top: 3px; padding-bottom: 3px; }
+html[data-desk2][data-remote=tablet] .tabs > button { min-height: 34px !important; height: 34px; padding-top: 0; padding-bottom: 0; }
+html[data-desk2] { --desk2-h: calc(var(--desk-pad) + var(--desk-h) - var(--layout-top, 87px) - var(--tabs-h, 56px) + 4px); }
+html[data-desk2][data-remote=tablet] .remote-bmf .remote-sq > .sqlrow[hidden] { display: grid !important; }
+html[data-desk2][data-remote=tablet] .remote-bmf .remote-sq > .sqlrow[hidden], html[data-desk2][data-remote=tablet] .remote-bmf .remote-sq > .sqlrow[hidden]::before,
+html[data-desk2][data-remote=tablet] .remote-bmf .remote-sq > .sqlrow[hidden] > * { visibility: visible !important; opacity: 1 !important; }
+html[data-desk2][data-remote=tablet] .remote-bmf .remote-sq:has(> .tonerow[hidden]) > .sqlrow { grid-column: 1 / -1; }
+html[data-desk2][data-remote=tablet] .remote-bmf .remote-sq > .arow { grid-template-rows: auto 30px !important; }
+html[data-desk2][data-remote=tablet] .remote-bmf .remote-dd > .remote-ddbtn, html[data-desk2][data-remote=tablet] .remote-bmf .tonerow :is(.remote-ddbtn, button) { height: 30px !important; min-height: 30px !important; }
+html[data-desk2][data-remote=tablet] .rt-side .remote-dd-auto { --dd-h: 30px; }
+html[data-desk2][data-remote=tablet] .app .layout { padding-bottom: calc(var(--tabs-h, 56px) - 8px) !important; }
+/* wide computers (Jorge, 10 Dec 2026: "use all the scpace, enlarging the height of decoding area on ft8/Ft4, also js8"): the FT8/FT4 and
+   JS8 screens fill their column and their decode lists take every pixel left (never under 220 px; the column scrolls when a settings
+   panel is opened) */
+html[data-desk2][data-remote=tablet] .app.app[data-tab=radio][data-side=ftx] [data-pane=ftx], html[data-desk2][data-remote=tablet] .app.app[data-tab=radio][data-side=js8] [data-pane=js8] { display: flex !important; flex-direction: column; }
+html[data-desk2][data-remote=tablet] :is([data-pane=ftx] > .ftx, [data-pane=js8] > .js8) { flex: 1 0 auto; display: flex !important; flex-direction: column; gap: 8px; }
+html[data-desk2][data-remote=tablet] :is(.ftx > .ftx-main, .js8 > .js8-main) { flex: 1 1 0; min-height: 220px; align-items: stretch; }
+html[data-desk2][data-remote=tablet] :is(.ftx-main > .ftx-col, .js8-main > .js8-col) { display: flex !important; flex-direction: column; min-height: 0; }
+html[data-desk2][data-remote=tablet] :is(.ftx-col > .ftx-list, .js8-col > .js8-list) { flex: 1 1 0; height: auto !important; min-height: 0; max-height: none !important; }
+html[data-desk2][data-remote=tablet] .ftx > .ftx-main > .ftx-col > h3.blabel, html[data-desk2][data-remote=tablet] .js8 > .js8-main > .js8-col > h3.blabel { flex: 0 0 auto; }
+/* wide computers (Jorge, 10 Dec 2026: "also you can reduce a bit of the dial strip"): a lower dial strip */
+html[data-desk2][data-remote=tablet] .rt-main > .strip, html[data-desk2][data-remote=tablet] .rt-main > .strip canvas { min-height: 50px !important; height: 50px !important; }
+/* wide computers (Jorge, 10 Dec 2026: "missing ptt button on radio mode"): with no digital screen open, the PTT bar sits under the right-hand
+   column (as under FreeDV), the short note above it; FT8/FT4, SSTV, CW, RTTY and JS8 keep transmitting with their own keys */
+html[data-desk2][data-remote=tablet] .app[data-tab=radio]:is(:not([data-side]), [data-side=""]) .layout { grid-template-areas: "rad dig" "rad ptt" !important; grid-template-rows: auto auto; row-gap: 8px; }
+html[data-desk2][data-remote=tablet] .app.app[data-tab=radio]:is(:not([data-side]), [data-side=""]) [data-pane=ptt] { display: block !important; grid-area: ptt !important; position: static !important; margin: 0 !important; }
+html[data-desk2][data-remote=tablet] .app.app[data-tab=radio]:is(:not([data-side]), [data-side=""]) .layout [data-pane=digidle].digidle { height: calc(var(--desk2-h) - var(--ptt-h, 90px) - 8px); }
