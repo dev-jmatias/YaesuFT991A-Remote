@@ -70,7 +70,7 @@ export function createSstv(host, ctx) {
   </div>`);
   host.append(root);
   const $ = (id) => root.querySelector("#" + id);
-  const can = () => !viewer && S.lease.holder?.conn === S.conn;
+  const can = () => !viewer;                                   // control is always on: the server hands it to the page that acts
   const my = () => (info.settings.callsign || "").toUpperCase();
   const mode = () => info.modes.find((m) => m.key === $("sv-mode").value) || info.modes[0] || { key: "robot36", name: "Robot 36", w: 320, h: 240, seconds: 36 };
   const radioMode = (k) => { const m = S.caps?.modes || []; const d = { USB: "DATA-U", LSB: "DATA-L" }[k]; return d && m.includes(d) ? d : k; };      // a data mode skips the radio's microphone processing
@@ -237,7 +237,7 @@ export function createSstv(host, ctx) {
   $("sv-send").onclick = async () => {
     const m = mode();
     if (!src) { toast("Choose a picture first."); return; }
-    if (!can()) { toast("You need control of the radio to transmit: press Take control."); return; }
+    if (!can()) { toast("This account can only listen."); return; }
     if (!info.on) { toast("Switch SSTV on first (RX on)."); return; }
     if (!confirm(`Transmit this picture as ${m.name}? It takes ${fmtDur(m.seconds)}.`)) return;
     const d = tctx.getImageData(0, 0, m.w, m.h).data, rgb = new Uint8Array(m.w * m.h * 3);

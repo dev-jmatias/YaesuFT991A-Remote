@@ -123,7 +123,7 @@ export function createFreeDV(host, ctx) {
   rmodeSel.onchange = async () => {
     pref.set("freedvRadioMode", rmodeSel.value);
     paintChannels();                                                         // the channel buttons' tooltips name the radio mode
-    const canSet = S.user.role !== "viewer" && S.lease.holder?.conn === S.conn;
+    const canSet = S.user.role !== "viewer";
     if (canSet && S.state.frequency) { try { await send("set_mode", { mode: radioModeFor(S.state.frequency) }); } catch (e) { toast(e.message); } }
     update();
   };
@@ -420,7 +420,7 @@ export function createFreeDV(host, ctx) {
   // Entering this screen remembers the radio's mode and frequency. Leaving it does NOT switch FreeDV off: it stays on until the user switches it off. Once it is off (and was used
   // during the visit), leaving the screen puts the radio back on the mode and frequency it had before.
   let away = null, used = false;
-  const canTune = () => S.user.role !== "viewer" && S.lease.holder?.conn === S.conn;
+  const canTune = () => S.user.role !== "viewer";
   ctx.freedvActive = async (active, keep) => {
     if (active) { away = { mode: S.state.mode, hz: S.state.frequency }; used = on(); return; }
     const a = away; away = null;

@@ -186,55 +186,17 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
   }
 
   // ---- control lease: many can watch, one controls
-  const hasControl = () => !!S.lease.holder && S.lease.holder.conn === S.conn;
 
+  // Control is always on (Jorge, 10 Dec 2026: "remove take control, control always permanent on all screens"): no Take / Request /
+  // Release control buttons. The server hands control to whichever operator page acts (never while another page is transmitting);
+  // only a listen-only account sees a line saying so.
   function paintLease() {
-    if (!S.user) return;
-    const l = S.lease, mine = hasControl(), role = S.user.role, bar = $("ctlbar");
-    view.classList.toggle("no-control", !mine);
-    let html, cls = "ctlbar";
-    if (role === "viewer") { html = `<span>Listen-only account: you can watch but not control.</span>`; cls += " watch"; }
-    else if (mine) {
-      html = `<span><b>You have control.</b>${l.pending ? ` ${l.pending.user} has asked for it.` : ""}</span><button data-a="release">Release</button>`;
-      cls += " mine";
-    } else if (!l.holder) html = `<span>Nobody has control.</span><button class="active" data-a="request">Take control</button>`;
-    else {
-      const wait = l.pending && l.pending.conn === S.conn;
-      html = `<span><b>${l.holder.user}</b> has control. You are watching.</span>`
-        + `<button data-a="request" ${wait ? "disabled" : ""}>${wait ? "Request sent…" : (S.user.trusted ? "Take control now" : "Request control")}</button>`
-        + (role === "admin" ? `<button data-a="force" class="danger" title="Take control now (un-keys the transmitter)">Force</button>` : "");
-      cls += " watch";
-    }
-    if (bar.dataset.sig !== html + cls) {
-      bar.dataset.sig = html + cls; bar.className = cls; bar.innerHTML = html;
-      bar.querySelector('[data-a="request"]')?.addEventListener("click", async () => {
-        try { const r = await sock.send("request_control"); toast(r === "pending" ? "Request sent. The holder has 10 s to answer." : "You have control."); } catch (e) { toast(e.message); }
-      });
-      bar.querySelector('[data-a="release"]')?.addEventListener("click", () => send("release_control"));
-      bar.querySelector('[data-a="force"]')?.addEventListener("click", () => confirm("Take control from " + l.holder.user + " now?") && send("force_control"));
-    }
+    const role = S.user.role, bar = $("ctlbar");
+    view.classList.toggle("no-control", role === "viewer");
+    const html = role === "viewer" ? `<span>Listen-only account: you can watch but not control.</span>` : "";
+    bar.hidden = !html;
+    if (bar.dataset.sig !== html) { bar.dataset.sig = html; bar.className = "ctlbar watch"; bar.innerHTML = html; }
   }
-
-  let lreqTimer = 0;
-  function showLeaseRequest(from, timeoutS) {
-    const d = $("lreq");
-    d.hidden = false;
-    d.innerHTML = `<div><b>${from}</b> wants control of the radio.<div class="dim" id="lcount"></div></div>
-      <div class="row"><button class="active" data-r="1">Hand over</button><button data-r="0">Keep control</button></div>`;
-    let left = timeoutS;
-    const tick = () => { const c = d.querySelector("#lcount"); if (c) c.textContent = `Control passes automatically in ${left} s if you do not answer.`; if (left-- <= 0) hide(); };
-    const hide = () => { clearInterval(lreqTimer); d.hidden = true; };
-    clearInterval(lreqTimer); tick(); lreqTimer = setInterval(tick, 1000);
-    d.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { send("respond_control", { accept: b.dataset.r === "1" }); hide(); }));
-  }
-
-  // Phones and tablets have no control bar: the page takes control (same user: at once) when it connects, when the phone is picked up
-  // again (the page comes back into view) and whenever nobody holds it, as Radio Remote's remote page.
-  function takeControl() {
-    if (!remote || !S.user || S.user.role === "viewer" || hasControl() || S.lease.holder) return;
-    sock.send("request_control").catch(() => { /* nothing to show: try again on the next chance */ });
-  }
-  if (remote) document.addEventListener("visibilitychange", () => { if (!document.hidden && view.isConnected) takeControl(); });
 
   // A labelled group of controls inside a pane (small grey caps label, like a hardware panel section)
   function block(host, title, cls = "") {
@@ -599,20 +561,13 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
         if (m.build && window.__loadedBuild && m.build !== window.__loadedBuild) $("updbar").hidden = false;   // an update was installed under this open page
         Object.assign(S, { caps: m.caps, user: m.user, safety: m.safety, state: m.state, ui: m.ui, audio: m.audio, conn: m.conn, lease: m.lease });
         build();
-        takeControl();
         audio.resume();                                   // reconnected: bring the audio back if Listen is on
         checkNewVersion();
       } else if (m.t === "lease") {
         S.lease = m.d;
         paintLease();
-        if (remote && !S.lease.holder) takeControl();
-        if (!S.lease.pending || S.lease.holder?.conn !== S.conn) $("lreq").hidden = true;
-      } else if (m.t === "lease_request") {
-        showLeaseRequest(m.from, m.timeout_s);
-      } else if (m.t === "lease_taken") {
-        toast(`${m.by} took control (trusted user).`);
-      } else if (m.t === "lease_denied") {
-        toast(`${m.by} kept control.`);
+      } else if (m.t === "lease_request" || m.t === "lease_taken" || m.t === "lease_denied") {
+        /* control is always on: nothing to ask or tell */
       } else if (m.t === "safety") {
         S.safety = { ...S.safety, ...m.d };                  // the administrator switched transmitting on or off
         build();

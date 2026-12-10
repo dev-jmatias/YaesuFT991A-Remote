@@ -141,12 +141,12 @@ async def test_only_the_page_that_has_control_can_log(make_app, ftx):
     client = await make_app()
     root = await admin_user(client)
     ws, hello = await root.ws()                                              # the first page takes control by itself (nobody had it)
-    ws2, hello2 = await root.ws()                                            # a second page of the same user is only watching
+    ws2, hello2 = await root.ws()                                            # a second page of the same user (control is always on: logging takes it)
     r = await client.post("/api/ftx/log", json={**QSO, "conn": hello["conn"]}, headers=root.h)
     assert r.status == 201 and "conn" not in (await r.json())["q"]
     r = await client.post("/api/ftx/log", json={**QSO, "call": "W1AW", "conn": hello2["conn"]}, headers=root.h)
-    assert r.status == 403
-    r = await client.post("/api/ftx/log", json={**QSO, "call": "W1AW", "conn": "nonsense"}, headers=root.h)
-    assert r.status == 403
-    assert (await (await client.get("/api/ftx/log")).json())["total"] == 1
+    assert r.status == 201
+    r = await client.post("/api/ftx/log", json={**QSO, "call": "K1JT", "conn": "nonsense"}, headers=root.h)
+    assert r.status == 403                                                   # not an open page of this user
+    assert (await (await client.get("/api/ftx/log")).json())["total"] == 2
     await close_all(root)

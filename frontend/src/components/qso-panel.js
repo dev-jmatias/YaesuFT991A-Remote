@@ -33,7 +33,7 @@ export function createQsoPanel(host, ctx, { mode, defaultRst = "599" }) {
   for (const n of root.querySelectorAll("[id^='qp-']")) n.id = pre + n.id.slice(3);
   host.append(root);
   const $ = (id) => root.querySelector("#" + pre + id.slice(3));
-  const can = () => !viewer && S.lease.holder?.conn === S.conn;
+  const can = () => !viewer;                                   // control is always on: the server hands it to the page that acts
   $("qp-rs").value = $("qp-rr").value = defaultRst;
   $("qp-hint").textContent = `Double-click a callsign in the text to fill it in. Logged as ${mode}.`;
   const call = () => $("qp-call").value.trim().toUpperCase();

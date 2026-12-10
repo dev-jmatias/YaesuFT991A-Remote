@@ -13,6 +13,13 @@ a flaky network or a second user can never leave the transmitter keyed or in the
 
 ### Control lease (many watch, one controls)
 
+**Control is always on** (since 10 Dec 2026): there is no Take / Request / Release control button. An operator or admin page
+that changes the radio, keys PTT, sends a picture or logs a contact takes the lease at that moment, silently (`claim` in
+`lease.py`), **except while another connection is transmitting**: then the command is refused until that PTT is released.
+Viewers still cannot control anything. The rules below (one PTT owner, un-key on hand-over or disconnect, heartbeat, time
+limit, the allow-PTT switch, mic audio only from the connection that keys) are unchanged; the request / hand-over / force
+messages are still accepted for older pages and tools.
+
 - Only the connection that holds the lease may change the radio, key PTT, or have its mic audio reach the radio.
   Everything else is rejected **on the server**, whatever the browser does.
 - The first operator/admin to connect to a free lease gets it. Others see who has control and can **Request control**.

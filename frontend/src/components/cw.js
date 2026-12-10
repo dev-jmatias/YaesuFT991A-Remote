@@ -69,7 +69,7 @@ export function createCw(host, ctx) {
   </div>`);
   host.append(root);
   const $ = (id) => root.querySelector("#" + id);
-  const can = () => !viewer && S.lease.holder?.conn === S.conn;
+  const can = () => !viewer;                                   // control is always on: the server hands it to the page that acts
   const sound = soundGuard(ctx, "cwSound", $("cw-snd"));
   const my = () => (info.callsign || "").toUpperCase();
   const qso = createQsoPanel($("cw-log"), ctx, { mode: "CW", defaultRst: "599" });
@@ -178,7 +178,7 @@ export function createCw(host, ctx) {
     if (hz) { const x = ((hz - LO) / (HI - LO)) * W; c2.fillStyle = mark; c2.fillRect(x - 1, 0, 2, H); }
   }
   cv.onclick = (e) => {
-    if (!can()) { toast("You need control of the radio: press Take control."); return; }
+    if (!can()) { toast("This account can only listen."); return; }
     const r = cv.getBoundingClientRect();
     const hz = Math.round((LO + ((e.clientX - r.left) / r.width) * (HI - LO)) / 10) * 10;
     setParams({ pitch: hz });
@@ -214,7 +214,7 @@ export function createCw(host, ctx) {
   async function sendText() {
     const t = $("cw-in").value.trim();
     if (!t) return;
-    if (!can()) { toast("You need control of the radio to transmit: press Take control."); return; }
+    if (!can()) { toast("This account can only listen."); return; }
     try {
       const r = await send("cw_send", { text: t });
       $("cw-in").value = "";

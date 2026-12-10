@@ -191,9 +191,9 @@ async def test_api_state_commands_and_the_transmit_upload(make_app, tmp_path, mo
     assert (await (await client.get("/api/sstv")).json())["on"] is True
     r = await client.post(f"/api/sstv/tx?mode=martin2&conn={conn}", data=body[:-3], headers=root.h)
     assert r.status == 409 and "320 x 256" in await r.text()
-    ws2, hello2 = await root.ws()                                                       # a second page of the same user has no control
-    r = await client.post(f"/api/sstv/tx?mode=martin2&conn={hello2['conn']}", data=body, headers=root.h)
-    assert r.status == 403
+    ws2, hello2 = await root.ws()                                                       # a second page of the same user: sending takes control (always on)
+    r = await client.post(f"/api/sstv/tx?mode=martin2&conn={hello2['conn']}", data=body[:-3], headers=root.h)
+    assert r.status == 409 and "320 x 256" in await r.text()
     r = await client.post("/api/sstv/tx?mode=martin2&conn=nonsense", data=body, headers=root.h)
     assert r.status == 403
     r = await client.post(f"/api/sstv/tx?mode=martin2&conn={conn}", data=b"x" * 2_000_000, headers=root.h)

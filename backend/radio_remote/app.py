@@ -309,10 +309,8 @@ class Hub:
             return None
         if session.role == "viewer":
             raise CommandError("viewers cannot control the radio")
-        if not self.lease.holds(conn_id):
-            h = self.lease.holder
-            raise CommandError(f"{h.user} has control. Request control to take over." if h
-                               else "Nobody has control. Request control first.")
+        if not self.lease.holds(conn_id):                                # control is always on: the connection that acts takes it
+            await self.lease.claim(conn_id, session.username, session.role)
         if typ not in SCAN_KEEPS or (typ == "set_control" and msg.get("name") == "scan"):
             await self.scanner.stop("another command")                  # anything that touches the radio's frequency, mode, memory or keying ends the range scan
         if typ == "scan_range":
@@ -1279,8 +1277,12 @@ async def sstv_tx(request):
     app = request.app
     conn = request.query.get("conn", "")
     c = app[K_HUB].clients.get(conn)
-    if c is None or c.session.user_id != s.user_id or not app[K_HUB].lease.holds(conn):
-        raise web.HTTPForbidden(text="only the page that has control of the radio can transmit")
+    if c is None or c.session.user_id != s.user_id:
+        raise web.HTTPForbidden(text="only an open page of this user can transmit")
+    try:
+        await app[K_HUB].lease.claim(conn, c.session.username, c.session.role)          # control is always on: sending takes it
+    except LeaseError as e:
+        raise web.HTTPForbidden(text=str(e)) from None
     n = request.content_length or 0
     if n > MAX_UPLOAD:
         raise web.HTTPRequestEntityTooLarge(max_size=MAX_UPLOAD, actual_size=n)
@@ -1333,8 +1335,12 @@ async def ftx_log_add(request):
     conn = b.pop("conn", None)
     if conn is not None:                                   # the page says which of the user's connections it is: only the one that has control of the radio keeps the log
         c = app[K_HUB].clients.get(conn) if isinstance(conn, str) else None
-        if c is None or c.session.user_id != s.user_id or not app[K_HUB].lease.holds(conn):
-            raise web.HTTPForbidden(text="only the page that has control of the radio can log contacts")
+        if c is None or c.session.user_id != s.user_id:
+            raise web.HTTPForbidden(text="only an open page of this user can log contacts")
+        try:
+            await app[K_HUB].lease.claim(conn, c.session.username, c.session.role)
+        except LeaseError as e:
+            raise web.HTTPForbidden(text=str(e)) from None
     b.setdefault("station_callsign", config.ftx_callsign(app[K_CFG]))
     b.setdefault("my_gridsquare", config.ftx_grid(app[K_CFG]))
     dup = app[K_QSOLOG].duplicate_of(b)

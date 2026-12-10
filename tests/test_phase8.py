@@ -134,8 +134,9 @@ async def test_first_operator_gets_control_viewer_and_second_do_not(make_app):
     bob = await login_as(root, "bob")
     ws_bob, hello_b = await bob.ws()
     assert hello_b["lease"]["holder"]["user"] == "root"
-    a = await bob.cmd(ws_bob, 1, type="set_frequency", hz=7_100_000)
-    assert a["ok"] is False and "root has control" in a["error"]
+    a = await bob.cmd(ws_bob, 1, type="set_frequency", hz=7_100_000)    # control is always on: an operator who acts takes it
+    assert a["ok"] is True
+    assert (await recv_until(ws_root, lambda m: m["t"] == "lease" and m["d"]["holder"]["user"] == "bob"))
 
     vic = await login_as(root, "vic")
     ws_vic, _ = await vic.ws()
@@ -164,8 +165,8 @@ async def test_request_accept_transfers_control(make_app):
     lease = await recv_until(ws_bob, lambda m: m["t"] == "lease" and m["d"]["holder"]["user"] == "bob")
     assert lease["d"]["pending"] is None
     assert (await bob.cmd(ws_bob, 3, type="set_frequency", hz=7_100_000))["ok"]
-    a = await root.cmd(ws_root, 4, type="set_frequency", hz=7_050_000)
-    assert a["ok"] is False and "bob has control" in a["error"]
+    a = await root.cmd(ws_root, 4, type="set_frequency", hz=7_050_000)  # and root takes it back by acting
+    assert a["ok"] is True
     await close_all(bob, root)
 
 
@@ -237,9 +238,11 @@ async def test_ptt_requires_lease_and_foreign_heartbeat_is_ignored(make_app):
     await recv_until(ws_root, lambda m: m["t"] == "lease" and m["d"]["holder"])
     bob = await login_as(root, "bob")
     ws_bob, _ = await bob.ws()
-    a = await bob.cmd(ws_bob, 1, type="ptt", on=True)
-    assert a["ok"] is False and not drv.state["tx"]
     assert (await root.cmd(ws_root, 2, type="ptt", on=True))["ok"]
+    a = await bob.cmd(ws_bob, 1, type="ptt", on=True)                    # root is transmitting: nobody else takes the radio
+    assert a["ok"] is False and "transmitting" in a["error"]
+    a = await bob.cmd(ws_bob, 3, type="set_frequency", hz=7_100_000)
+    assert a["ok"] is False and "transmitting" in a["error"]
     for _ in range(8):                                                  # bob "keeps it alive": must not count
         await ws_bob.send_json({"type": "ptt_hb"})
         await asyncio.sleep(0.2)
@@ -275,7 +278,7 @@ async def test_same_user_other_device_takes_over_immediately(make_app):
     a = await root.cmd(ws2, 1, type="request_control")
     assert a["ok"] and a["result"] == "granted"
     assert (await root.cmd(ws2, 2, type="set_frequency", hz=7_100_000))["ok"]
-    assert (await root.cmd(ws1, 3, type="set_frequency", hz=7_050_000))["ok"] is False
+    assert (await root.cmd(ws1, 3, type="set_frequency", hz=7_050_000))["ok"]       # both pages work, with no take-control step
     await close_all(root)
 
 
@@ -287,9 +290,10 @@ async def test_release_control(make_app):
     assert (await root.cmd(ws, 1, type="release_control"))["ok"]
     lease = await recv_until(ws, lambda m: m["t"] == "lease" and m["d"]["holder"] is None)
     assert lease
-    a = await root.cmd(ws, 2, type="set_frequency", hz=7_100_000)
-    assert a["ok"] is False and "Nobody has control" in a["error"]
-    assert (await root.cmd(ws, 3, type="release_control"))["ok"] is False
+    a = await root.cmd(ws, 2, type="set_frequency", hz=7_100_000)        # acting takes the free lease again
+    assert a["ok"] is True
+    await recv_until(ws, lambda m: m["t"] == "lease" and m["d"]["holder"])
+    assert (await root.cmd(ws, 3, type="release_control"))["ok"]
     await close_all(root)
 
 

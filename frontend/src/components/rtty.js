@@ -72,7 +72,7 @@ export function createRtty(host, ctx) {
   </div>`);
   host.append(root);
   const $ = (id) => root.querySelector("#" + id);
-  const can = () => !viewer && S.lease.holder?.conn === S.conn;
+  const can = () => !viewer;                                   // control is always on: the server hands it to the page that acts
   const admin = S.user.role === "admin";
   const my = () => (info.settings.callsign || "").toUpperCase();
   const sound = soundGuard(ctx, "rttySound", $("rt-snd"));
@@ -164,7 +164,7 @@ export function createRtty(host, ctx) {
     if (st.mark) { c2.fillStyle = mk; c2.fillRect(xOf(st.mark) - 1, 0, 2, H); c2.fillStyle = sp; c2.fillRect(xOf(st.mark === st.lo ? st.hi : st.lo) - 1, 0, 2, H); }
   }
   cv.onclick = (e) => {
-    if (!can()) { toast("You need control of the radio: press Take control."); return; }
+    if (!can()) { toast("This account can only listen."); return; }
     const r = cv.getBoundingClientRect();
     setParams({ lo: Math.round((LO + ((e.clientX - r.left) / r.width) * (HI - LO)) / 5) * 5 });
   };
@@ -198,7 +198,7 @@ export function createRtty(host, ctx) {
   async function sendText() {
     const t = $("rt-in").value.trim();
     if (!t) return;
-    if (!can()) { toast("You need control of the radio to transmit: press Take control."); return; }
+    if (!can()) { toast("This account can only listen."); return; }
     try {
       const r = await send("rtty_send", { text: t });
       $("rt-in").value = "";

@@ -49,7 +49,7 @@ Raspberry Pi OS **Lite** (a desktop session's PipeWire can hold the device; chec
 
 1. The button says "PTT DISABLED IN CONFIG": an administrator enables it in **Admin > Config > Transmitting (PTT)** (password
    required), or sets `allow_ptt = true` in `/etc/radio-remote/config.toml` and restarts.
-2. "Request control first" / "X has control": take control (control bar).
+2. "X is transmitting; try again when they release PTT": another page (or person) is on the air; wait for them to release PTT.
 3. Radio offline, or "radio did not key": check CAT first.
 4. Released too soon: PTT is hold-to-talk; it un-keys if the page loses focus, the tab is hidden, the network drops (heartbeat 1 s), or after `safety.tx_timeout_s`.
 5. The radio's own menu 036 TX TOT may also be cutting you off.

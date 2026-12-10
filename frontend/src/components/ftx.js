@@ -109,7 +109,7 @@ export function createFtx(host, ctx) {
   const dataMode = () => { const m = S.caps?.modes || []; return m.find((x) => /^(DATA|PKT).*-?U/i.test(x) && !/FM/i.test(x)) || m.find((x) => x === "USB") || "USB"; };      // the radio's own name for data-USB
   const slotLen = () => (info.mode === "FT4" ? 7.5 : 15);
   const nowS = () => (Date.now() + skew) / 1000;
-  const can = () => !viewer && S.lease.holder?.conn === S.conn;
+  const can = () => !viewer;                                   // control is always on: the server hands it to the page that acts
 
   // ------------------------------------------------------------------ top bar
   let pwr = null;
@@ -202,7 +202,7 @@ export function createFtx(host, ctx) {
       addDirected(rowOf(it, rec));
       // The contact logic (the answers, the log) runs ONLY in the page that has control of the radio: a second page open on the same station (a phone and a computer) must not answer
       // or log the same contact again.
-      if (can() && !viewer) follow(onDecode(qso, { text: it.text, snr: it.snr, parity: rec.parity }, my(), grid4()));
+      if (!viewer && S.lease.holder?.conn === S.conn) follow(onDecode(qso, { text: it.text, snr: it.snr, parity: rec.parity }, my(), grid4()));
     }
   }
   // what the QSO logic decided: update the state, send the next message, log the contact
@@ -228,7 +228,7 @@ export function createFtx(host, ctx) {
     if (viewer) return;
     const m = parseMessage(it.text);
     if (!my()) return toast("Set your callsign first (FT settings).");
-    if (!can()) return toast("You need control of the radio to transmit: press Take control.");
+    if (!can()) return toast("This account can only listen.");
     if (!m.from || m.from === my()) return toast("There is no other station in that message.");
     txEnabled = true;                                      // answering a station is asking to transmit (as in WSJT-X): Enable TX switches on by itself
     if (m.to === my()) follow(onDecode(qso, { text: it.text, snr: it.snr, parity: rec.parity }, my(), grid4()));

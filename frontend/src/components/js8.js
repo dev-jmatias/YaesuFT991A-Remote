@@ -84,7 +84,7 @@ export function createJs8(host, ctx) {
   </div>`);
   host.append(root);
   const $ = (id) => root.querySelector("#" + id);
-  const can = () => !viewer && S.lease.holder?.conn === S.conn;
+  const can = () => !viewer;                                   // control is always on: the server hands it to the page that acts
   const my = () => (info.settings.callsign || "").toUpperCase();
   const sound = soundGuard(ctx, "js8Sound", $("j8-snd"));
   const pwr = createTxPower($("j8-pwr"), ctx);
@@ -215,7 +215,7 @@ export function createJs8(host, ctx) {
   async function sendText(text) {
     const t = text.trim();
     if (!t) return false;
-    if (!can()) { toast("You need control of the radio to transmit: press Take control."); return false; }
+    if (!can()) { toast("This account can only listen."); return false; }
     try { await send("js8_send", { text: t }); return true; } catch (e) { toast(e.message); return false; }
   }
   const compose = () => { const to = $("j8-to").value.trim().toUpperCase(), m = $("j8-in").value.trim().toUpperCase(); return m ? (to ? `${to} ${m}` : m) : ""; };
