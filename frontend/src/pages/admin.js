@@ -118,6 +118,13 @@ export function openSheet(root, { user, tab, sock }) {
             <label>COMP full-scale (raw 10-255)<input name="ui.meter_comp_full" type="number" min="10" max="255" value="${c.ui.meter_comp_full}" title="Raw compression value at which the radio's own meter is full"></label>
             <label>SWR warning at ratio (0 = off)<input name="ui.swr_warn" type="number" min="0" max="10" step="0.1" value="${c.ui.swr_warn}" title="While transmitting at or above this SWR the SWR bar turns red and a warning appears. Typical: 3"></label>
             <label>SWR raw value at 3:1 (10-255)<input name="ui.swr_raw_at_3" type="number" min="10" max="255" value="${c.ui.swr_raw_at_3}" title="Only for radios that report a raw SWR value (FT-991A): the raw reading at which the radio's own meter shows 3:1. The ratio is estimated on a straight line from 1:1. Provisional."></label></fieldset>
+          ${c.dxcluster ? `<fieldset id="cfg-dx"><legend>DX cluster (wide computers: DX Cluster key and the map's spots)</legend>
+            <label class="chk"><input name="dxcluster.enabled" type="checkbox" ${c.dxcluster.enabled ? "checked" : ""}> Connect to a DX cluster</label>
+            <label>Cluster server (host name)<input name="dxcluster.host" value="${esc(c.dxcluster.host)}" placeholder="dxc.ve7cc.net" required></label>
+            <label>Port<input name="dxcluster.port" type="number" min="1" max="65535" value="${c.dxcluster.port}"></label>
+            <label>Login callsign (empty = the FT8 callsign)<input name="dxcluster.callsign" value="${esc(c.dxcluster.callsign)}" maxlength="15"></label>
+            <label class="chk"><input name="dxcluster.same_continent" type="checkbox" ${c.dxcluster.same_continent ? "checked" : ""}> Only spots from spotters on my continent</label>
+            <label class="wide">Commands sent after login, one per line (filters, e.g. set/filter …)<textarea name="dxcluster.commands" rows="3" maxlength="500">${esc(c.dxcluster.commands || "")}</textarea></label></fieldset>` : ""}
           <button class="active" ${info.writable ? "" : "disabled"}>Save</button>
         </form>
         <div class="card2 pttcard"><h3>Transmitting (PTT)</h3>

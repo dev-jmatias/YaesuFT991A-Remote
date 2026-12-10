@@ -3,7 +3,7 @@ import { createAudioPanel } from "../audio.js";
 import { createVfoPanels } from "../components/vfo-panels.js";
 import { createVfoB } from "../components/vfo-b.js";
 import { createTuningStrip } from "../components/tuning-strip.js";
-import { createDgHint, createFilters, createLevels, createSquelch, createToneMode, createTuneButton } from "../components/controls.js";
+import { createDgHint, createFilters, createLevels, createReverse, createSquelch, createToneMode, createTuneButton } from "../components/controls.js";
 import { createScanButton } from "../components/scan.js";
 import { createEqButtons, createEqualizer } from "../components/equalizer.js";
 import { createRecBar } from "../components/recordings.js";
@@ -376,6 +376,7 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     parts.push(createDgHint(modeBox, ctx));
     parts.push(createSquelch(modeBox, ctx));
     parts.push(createToneMode(modeBox, ctx));
+    parts.push(createReverse(modeBox, ctx));
 
     // Recorder (under Mode): REC / Play / Send (voice keyer) / the last five recordings
     if (S.audio?.available && S.state.rec) parts.push(createRecBar(block(vfo, "Recorder"), ctx));
@@ -440,7 +441,8 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     // screen is a button of its own in the bottom bar, between Radio and Settings; go() shows them only on a tablet that is not the desktop
     if (remote) for (const k of screens) tabs.push(["dig:" + k, DIGITAL[k][0]]);
     // wide computers (Jorge, 10 Dec 2026: "also make a tab for dx cluster"): the DX cluster's spots in the right-hand column
-    if (remote) tabs.push(["dig:dx", "DX Cluster"]);
+    // (Jorge, 10 Dec 2026: "move dxcluster tab to between radio and freedv")
+    if (remote) tabs.splice(tabs.findIndex(([k]) => k === "radio") + 1, 0, ["dig:dx", "DX Cluster"]);
     if (remote) {                                                       // phones and tablets: the top bar's buttons live in a Settings tab
       const sp = pane("settings", "", "remote-settings");
       const SUBS = [["general", "General"], ["filters", "Filters"], ["audio", "Audio & Levels"]];
@@ -502,7 +504,15 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
         live.mapP.then(() => { if (view.dataset.tab === "radio" && !view.dataset.side) { live.map?.show(); live.map?.invalidate(); } });
       } else live.map?.hide();
       if (dxOn && dxp) {
-        if (!live.dxEl) { live.dxEl = el(`<div class="dxwrap"></div>`); live.dx = createClusterView(live.dxEl, { spots: live.spots, radioBands, onSpot }); }
+        if (!live.dxEl) {
+          live.dxEl = el(`<div class="dxwrap"></div>`); live.dx = createClusterView(live.dxEl, { spots: live.spots, radioBands, onSpot });
+          // own / custom cluster (Jorge, 10 Dec 2026): admins open its settings from here (Admin > Config > DX cluster)
+          if (S.user.role === "admin") {
+            const gear = el(`<button type="button" class="led dx-settings" title="Cluster server, login callsign and commands">Cluster settings</button>`);
+            gear.onclick = () => { openSheet(root, { user: S.user, tab: "config", sock }); setTimeout(() => document.getElementById("cfg-dx")?.scrollIntoView({ block: "center" }), 600); };
+            (live.dxEl.querySelector(".dx-bar") || live.dxEl).append(gear);
+          }
+        }
         if (live.dxEl.parentElement !== dxp) dxp.replaceChildren(live.dxEl);
         live.dx.show();
       } else live.dx?.hide();

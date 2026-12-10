@@ -474,6 +474,11 @@ class Hub:
                 raise CommandError("quick split is not available for this radio")
             self._not_while_transmitting()
             await self.driver.vfo_op(op)
+        elif typ == "reverse":                                         # FM repeater: listen on the input (see the driver's reverse)
+            if not (caps.has("vfo_tone") and caps.has("menu")):
+                raise CommandError("Reverse is not available for this radio")
+            self._not_while_transmitting()
+            await self.driver.reverse()
         elif typ == "vfo_select":                                      # FTDX10: the app's A/B key (VS0 / VS1), like the radio's own
             if not caps.has("vfo_select"):
                 raise CommandError("this radio has no VFO select")

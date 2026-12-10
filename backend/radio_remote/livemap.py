@@ -372,7 +372,7 @@ class DxCluster:
             c = self.cfg()
             call = (c.get("callsign") or self.callsign_of() or "").upper()
             if not call:
-                self.status, self.message = "off", "set your callsign first (Settings > Logbook > My callsign)"
+                self.status, self.message = "off", "set a login callsign first (DX Cluster > Cluster settings)"
                 return
             writer = None
             try:
@@ -399,6 +399,10 @@ class DxCluster:
                         await asyncio.sleep(1)
                         writer.write(b"sh/dx 50\r\n")                    # the latest spots now, instead of waiting for new ones
                         await writer.drain()
+                        for cmd in str(c.get("commands") or "").splitlines():     # the operator's own commands (filters, settings), Settings > DX cluster
+                            if cmd.strip():
+                                writer.write(cmd.strip().encode("latin-1", "replace") + b"\r\n")
+                                await writer.drain()
                     *lines, buf = buf.split(b"\n")
                     for raw in lines:
                         s = parse_spot(raw.decode("latin-1", "replace"), self.clock)

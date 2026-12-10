@@ -58,6 +58,26 @@ export function createToneMode(host, ctx) {
     },
   };
 }
+// Reverse (every layout, after Squelch and Tone; Jorge, 10 Dec 2026): on an FM repeater, listen on the repeater's input to check whether the
+// other station can be worked direct. Lit while reversed; pressing it again comes back. The radio does the arithmetic (see the driver's reverse).
+export function createReverse(host, ctx) {
+  if (!ctx.S.caps.controls.some((c) => c.name === "tone_mode") || !ctx.S.caps.features?.menu) return { update() {} };
+  const fmModes = ["FM", "FM-N", "DATA-FM", "C4FM"];
+  const w = el(`<div class="arow revrow" hidden><span class="alabel" title="Listen on the repeater's input frequency, to check whether the other station can be worked direct">Reverse</span>
+    <button class="led" type="button" aria-pressed="false">REV</button><span class="aval" data-v></span></div>`);
+  const b = w.querySelector("button"), v = w.querySelector("[data-v]");
+  b.onclick = () => { ctx.send("reverse", {}); };
+  host.append(w);
+  return {
+    update() {
+      const s = ctx.S.state, fm = fmModes.includes(s.mode), on = !!s.reverse_hz && s.reverse_hz === s.frequency;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+      w.hidden = !fm && !on;                                                       // (wide computers show it always, see remote.css)
+      b.disabled = !fm || ctx.S.user.role === "viewer";
+      v.textContent = on ? "on: repeater input" : fm ? "" : "FM only";
+    },
+  };
+}
 // A squelch slider on the Radio tab, shown where a squelch is used: FM, AM and C4FM modes and the AIR band (it is also in the Levels tab, always).
 export function createSquelch(host, ctx) {
   // one row per receiver the radio has: MAIN (state mode/band) and, on a dual-receiver radio, SUB (mode_b/band_b)

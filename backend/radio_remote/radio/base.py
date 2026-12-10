@@ -113,6 +113,9 @@ class RadioDriver(ABC):
     async def set_frequency_b(self, hz: int) -> None:
         raise RadioError("VFO B is not supported")
 
+    async def reverse(self) -> dict:
+        raise RadioError("Reverse is not available for this radio")
+
     async def set_split(self, on: bool) -> None:
         raise RadioError("split is not supported")
 
