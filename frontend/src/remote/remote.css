@@ -1044,19 +1044,24 @@ html[data-remote=tablet]:not([data-desk]) .sstv-main { gap: 10px; }
 
 /* ---- Wide computers, 1400 px and up (Jorge, 10 Dec 2026: "the same desktop as my other app on radio remote, the screen for the 991a,
    without the bottom div, and the present navbar and a screen for the live band activity and the radio at the right, that screen will
-   be the screen for the digital modes", "and without waterfall"): the radio screen on the left, always; on the right the digital
-   switch and under it the open digital screen (radio.js sets data-side), or a short note while none is open. No PTT bar under the
-   radio, the bottom bar (Radio / Settings) as before. Narrower computers and every tablet and phone keep their layout. ---- */
+   be the screen for the digital modes", "and without waterfall"; then "place tuning step, vfo tools, band and mode under dial strip,
+   digital tabbs to the bottom nav bar"): the radio on the left, always: the frequency box, the dial strip under it, then Tuning step |
+   VFO tools and Band / Mode | Recorder. On the right the open digital screen (radio.js sets data-side), or a short note while none is
+   open. The digital screens are keys of the bottom bar (Radio, FreeDV, FT8/FT4, ..., Settings) as on tablets. No PTT bar under the
+   radio. Narrower computers and every tablet and phone keep their layout. ---- */
 html .app.app .layout [data-pane=digidle].digidle { display: none !important; }
 html[data-desk2] { --desk-w: min(calc(100vw - 32px), 2300px); --desk-h: calc(100dvh - 24px); --desk2-h: calc(var(--desk-pad) + var(--desk-h) - var(--layout-top, 87px) - var(--tabs-h, 56px) - 18px); }
 html[data-desk2][data-remote=tablet] .app[data-tab=radio] .layout { display: grid !important; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) !important;
-  grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "rad sw" "rad dig" !important; column-gap: 12px; row-gap: 8px; align-items: start; }
-html[data-desk2][data-remote=tablet] .app[data-tab=radio] [data-pane=vfo] { grid-area: rad !important; height: var(--desk2-h) !important; min-height: 420px; }
-html[data-desk2][data-remote=tablet] .app[data-tab=radio] [data-pane=ptt] { display: none !important; }
-html[data-desk2][data-remote=tablet] .app[data-tab=radio] [data-pane=digsw] { grid-area: sw !important; display: flex !important; margin: 0 !important; }
-html[data-desk2] .digsw .deskonly { display: none !important; }
+  grid-template-rows: auto; grid-template-areas: "rad dig" !important; column-gap: 12px; align-items: start; }
+html[data-desk2][data-remote=tablet] .app[data-tab=radio] [data-pane=vfo] { grid-area: rad !important; height: var(--desk2-h) !important; min-height: 520px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-areas: "fq fq" "st st" "tu vt" "bm rc" !important;
+  grid-template-rows: minmax(0, 1fr) auto auto auto !important; align-content: stretch !important; row-gap: 10px; column-gap: 12px; }
+html[data-desk2][data-remote=tablet] .rt-main > .vfopanels { height: auto !important; min-height: 0; align-self: stretch; }
+html[data-desk2][data-remote=tablet] .rt-side > :is(.remote-bmf, .remote-rec), html[data-desk2][data-remote=tablet] .rt-side :is(.block.tuning, .remote-vfot) { align-self: stretch; }
+html[data-desk2][data-remote=tablet] .rt-side > .remote-rec { display: flex; flex-direction: column; justify-content: center; }
+html[data-desk2][data-remote=tablet] .app[data-tab=radio] :is([data-pane=ptt], [data-pane=digsw]) { display: none !important; }
 html[data-desk2][data-remote=tablet] .app.app[data-tab=radio]:is(:not([data-side]), [data-side=""]) .layout [data-pane=digidle].digidle { display: block !important; grid-area: dig !important;
-  box-sizing: border-box; height: calc(var(--desk2-h) - var(--digsw-h, 60px)); margin: 0 !important; padding: 18px 20px; color: var(--dim); }
+  box-sizing: border-box; height: var(--desk2-h); margin: 0 !important; padding: 18px 20px; color: var(--dim); }
 html[data-desk2] [data-pane=digidle] p { margin: 10px 0 0; font-size: .95rem; line-height: 1.45; }
 html[data-desk2] [data-pane=digidle] p.dim { font-size: .85rem; }
 html[data-desk2][data-remote=tablet] .app[data-tab=radio][data-side=freedv] [data-pane=freedv],
@@ -1066,8 +1071,8 @@ html[data-desk2][data-remote=tablet] .app[data-tab=radio][data-side=cw] [data-pa
 html[data-desk2][data-remote=tablet] .app[data-tab=radio][data-side=rtty] [data-pane=rtty],
 html[data-desk2][data-remote=tablet] .app[data-tab=radio][data-side=js8] [data-pane=js8] { display: block !important; }
 html[data-desk2][data-remote=tablet] .app[data-tab=radio] :is([data-pane=freedv], [data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8]) {
-  grid-area: dig !important; box-sizing: border-box; height: calc(var(--desk2-h) - var(--digsw-h, 60px)); margin: 0 !important; overflow-y: auto; min-width: 0; }
+  grid-area: dig !important; box-sizing: border-box; height: var(--desk2-h); margin: 0 !important; overflow-y: auto; min-width: 0; }
 /* no waterfall on this layout: FT8/FT4 without its waterfall and its Hz scale (the TX audio frequency is typed in its box) */
 html[data-desk2] [data-pane=ftx] :is(.ftx-wfwrap, .ftx-scale) { display: none !important; }
 html[data-desk2] [data-pane=ftx] .ftx-wfbar .helptext { display: none; }
-html[data-desk2] [data-pane=ftx] .ftx-list { height: max(200px, calc(var(--desk2-h) - var(--digsw-h, 60px) - 520px)); }      /* decodes fill the column, the QSO messages stay in sight */
+html[data-desk2] [data-pane=ftx] .ftx-list { height: max(200px, calc(var(--desk2-h) - 520px)); }      /* decodes fill the column, the QSO messages stay in sight */

@@ -483,18 +483,19 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
       // computers: no Digital tab. The digital switch sits at the top of the Radio tab; picking a screen shows it in the radio's place
       // (the same as entering the Digital tab, with the same retune) and "Radio" in the switch, or the Radio tab, comes back.
       const desk = isDesk();
+      const two = desk && document.documentElement.hasAttribute("data-desk2");      // wide computers: radio left, digital screen right
       // wide computers (data-desk2, Jorge 10 Dec 2026: "the screen for the 991a ... and a screen for the digital modes at the right"):
       // the radio stays on the left whatever the screen; a digital screen opens in the right-hand column (data-side), not in the radio's place
-      const two = desk && document.documentElement.hasAttribute("data-desk2");
       view.dataset.tab = two && tab === "digital" ? "radio" : tab; view.dataset.dig = dig;
       view.dataset.side = two && tab === "digital" ? dig : "";
       if (remote && tab === "settings" && ui.sub === "menu") view.querySelector('.remote-subs [data-s="general"]')?.click();   // left the Radio menu by the Settings tab
-      const tabNav = document.documentElement.dataset.remote === "tablet" && !desk;   // tablets: one bar button per digital screen
+      // tablets, and wide computers (Jorge, 10 Dec 2026: "digital tabbs to the bottom nav bar"): one bar button per digital screen
+      const tabNav = document.documentElement.dataset.remote === "tablet" && (!desk || two);
       view.classList.toggle("tabnav", tabNav);
       nav.querySelectorAll("button").forEach((x) => {
         if (x.dataset.t === "digital") x.hidden = desk || tabNav;
         if (x.dataset.t.startsWith("dig:")) x.hidden = !tabNav;
-        x.classList.toggle("active", x.dataset.t === tab || (tab === "digital" && x.dataset.t === `dig:${dig}`) || (remote && tab === "menu" && x.dataset.t === "settings") || (desk && tab === "digital" && x.dataset.t === "radio"));
+        x.classList.toggle("active", x.dataset.t === tab || (tab === "digital" && x.dataset.t === `dig:${dig}`) || (remote && tab === "menu" && x.dataset.t === "settings") || (desk && !two && tab === "digital" && x.dataset.t === "radio"));
       });
       view.querySelectorAll(".digsw button, .digbar button").forEach((x) => x.classList.toggle("active", x.dataset.d === (tab === "digital" ? dig : desk ? "" : dig)));
       for (const [id, key] of [["ftxgo", "ftx"], ["sstvgo", "sstv"], ["cwgo", "cw"], ["rttygo", "rtty"], ["js8go", "js8"]]) {                 // the desktop layout's buttons
@@ -505,7 +506,8 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     nav.replaceChildren(...tabs.map(([k, label]) => {
       const b = el(`<button data-t="${k}">${label}</button>`);
       if (remote && k === "menu") b.hidden = true;
-      b.onclick = () => (k.startsWith("dig:") ? go("digital", k.slice(4)) : go(k));
+      // wide computers: the lit digital key closes the right-hand column again
+      b.onclick = () => (k.startsWith("dig:") ? (view.dataset.side === k.slice(4) ? go("radio") : go("digital", k.slice(4))) : go(k));
       return b;
     }));
     // the same switch twice: a thin row at the top of the Digital tab on phones, and in the radio bar (beside the radio's name) on tablets and computers; the stylesheet shows the right one
@@ -523,7 +525,7 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     }
     if (sw) {                                                           // wide computers: the right-hand column when no digital screen is open
       const idle = pane("digidle", "", "digidle");
-      idle.innerHTML = `<h3 class="blabel">Digital modes</h3><p>Pick a mode in the bar above: its screen opens here, with the radio still on the left.</p><p class="dim">Click the lit mode again to close it.</p>`;
+      idle.innerHTML = `<h3 class="blabel">Digital modes</h3><p>Pick a mode in the bar at the bottom: its screen opens here, with the radio still on the left.</p><p class="dim">Click the lit mode again to close it.</p>`;
     }
     $("digbar").replaceChildren(...swButtons());
     $("digbar").hidden = !screens.length;
