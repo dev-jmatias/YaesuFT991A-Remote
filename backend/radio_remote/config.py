@@ -143,6 +143,9 @@ def validate(cfg: dict) -> dict:
     if not 10 <= cfg["ui"]["swr_raw_at_3"] <= 255:
         raise ConfigError("ui.swr_raw_at_3 must be 10..255")
     a = cfg["audio"]
+    for k in ("input_device", "output_device"):          # "auto" typed into the device field (its placeholder says auto) means: find the radio's sound card
+        if isinstance(a.get(k), str) and a[k].strip().lower() in ("auto", "default-auto"):
+            a[k] = ""
     if a["backend"] not in ("auto", "alsa", "test"):
         raise ConfigError("audio.backend must be auto, alsa or test")
     if not 6000 <= a["opus_bitrate"] <= 128000:

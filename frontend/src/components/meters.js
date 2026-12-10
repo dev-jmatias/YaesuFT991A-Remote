@@ -102,10 +102,18 @@ class ArcMeter {
     this.cv = this.root.querySelector("canvas");
     this.read = this.root.querySelector(".arc-read");
     new ResizeObserver(() => this.draw()).observe(this.cv);
+    // Chrome may drop a canvas's pixels while the tab is in the background (contextlost / contextrestored); with a steady signal
+    // nothing would draw it again, leaving an empty meter. Redraw whenever the page comes back.
+    const again = () => { if (this.root.isConnected) this.draw(); };
+    this.cv.addEventListener("contextrestored", again);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) again(); });
+    addEventListener("pageshow", again);
   }
 
   set(pos, { tx, alc, text }) {
-    this.target = Math.max(0, Math.min(1, pos));
+    this.target = Number.isFinite(pos) ? Math.max(0, Math.min(1, pos)) : 0;                 // a missing reading reads as zero, never NaN
+    if (!Number.isFinite(this.cur)) this.cur = 0;
+    if (!Number.isFinite(alc)) alc = 0;
     if (tx !== this.tx || Math.abs(alc - this.alc) > 0.001) { this.tx = tx; this.alc = alc; this.draw(); }
     if (this.read.textContent !== text) this.read.textContent = text;
     if (!this.raf) this.raf = requestAnimationFrame(() => this.frame());

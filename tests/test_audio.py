@@ -480,3 +480,14 @@ async def test_a_failing_tx_sound_card_is_reported_to_the_ui(svc):
 def test_autopick_finds_the_ft710s_cmedia_usb_audio_device():
     devs = devices.parse_alsa_list("card 1: Headphones [bcm2835 Headphones], device 0: bcm2835 Headphones [bcm2835 Headphones]\ncard 4: Device [USB Audio Device], device 0: USB Audio [USB Audio]\n")
     assert devices.auto_pick(devs) == ("plughw:CARD=Device,DEV=0", "")
+
+
+def test_audio_device_auto_means_detect():
+    """An audio device field holding "auto" (the field's placeholder) is read as empty: find the radio's sound card."""
+    import copy
+    from radio_remote import config
+    cfg = copy.deepcopy(config.DEFAULTS)
+    cfg["audio"]["input_device"] = "auto"
+    cfg["audio"]["output_device"] = " Auto "
+    config.validate(cfg)
+    assert cfg["audio"]["input_device"] == "" and cfg["audio"]["output_device"] == ""

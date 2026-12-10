@@ -806,7 +806,7 @@ html[data-remote=tablet] .remote-vfot .vfob-ctl.dualctl .rxtxg button.led.selrx 
    tab (see radio.js), with a Radio key to come back from a digital screen. ---- */
 html[data-desk] { --desk-w: 1180px; --desk-h: min(100dvh, 880px); --desk-pad: calc((100dvh - var(--desk-h)) / 2); }
 html[data-desk] .app { max-width: var(--desk-w); margin: var(--desk-pad) auto 0 !important; }
-html[data-desk] .tabs { left: 50%; right: auto; width: min(100vw, var(--desk-w)); box-sizing: border-box; transform: translateX(-50%); bottom: var(--desk-pad); }
+html[data-desk] .tabs { left: 50%; right: auto; width: min(100vw, var(--desk-w)); box-sizing: border-box; transform: translateX(-50%); bottom: 0; }      /* at the window's bottom edge (Jorge, 10 Dec) */
 html[data-desk][data-remote] .layout { min-height: calc(var(--desk-pad) + var(--desk-h) - var(--layout-top, 75px) - 10px) !important; }
 html[data-desk][data-remote=tablet] .app[data-tab=radio] [data-pane=vfo] {
   height: calc(var(--desk-pad) + var(--desk-h) - var(--layout-top, 87px) - var(--tabs-h, 56px) - var(--ptt-h, 90px) - var(--digsw-h, 0px) - 18px); min-height: 420px; }
