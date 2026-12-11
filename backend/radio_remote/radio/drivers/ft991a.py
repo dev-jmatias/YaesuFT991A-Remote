@@ -69,6 +69,7 @@ class YaesuCatDriver(RadioDriver):
         self._mem_write_lock = asyncio.Lock()
         self._mem_edit_blocked = ""                              # set when a write changed another channel: editing stays off until the service restarts
         self._raw_vfo: dict[str, object] = {}                    # FTDX10 (vfo_select): VFO A / B frequency and mode as the radio reports them, by letter
+        self._rev_channel: int | None = None                    # the memory channel reversed in memory tune (see _reverse_memory)
         self._last_vfo_freq: int | None = None                  # the VFO frequency and mode last seen outside memory mode (see _on_frame)
         self._last_vfo_mode: str | None = None
         self.state.update(connected=False, model=model, tx=False, tx_source=None)
@@ -309,12 +310,12 @@ class YaesuCatDriver(RadioDriver):
             self._mic_menus.update({k[4:]: fields[k] for k in mic_keys})
             fields["mic_select"] = "REAR" if "REAR" in [v for k, v in self._mic_menus.items() if k != "data"] else "MIC"   # 070 (data) may stay on REAR for good: see ft991a_controls
         in_memory = fields.get("vfo_memory", self.state.get("vfo_memory")) == "memory"
-        if not in_memory:
+        if not in_memory:                                                       # (memory tune too: what it reports is what the radio is on, like a VFO; see test_memories)
             if "frequency" in fields:
                 self._last_vfo_freq = fields["frequency"]
             if "mode" in fields:
                 self._last_vfo_mode = fields["mode"]
-        elif self._mem_cache:
+        elif in_memory and self._mem_cache:
             ch = fields.get("memory_channel", self.state.get("memory_channel"))
             stored = next((m for m in self._mem_cache if m["channel"] == ch), None)
             if stored:
@@ -410,14 +411,21 @@ class YaesuCatDriver(RadioDriver):
     # turns the other way, so transmitting still goes out on the repeater's output. Pressing it again comes back the same way.
     RPT_OFFSET_MENU = ((28_000_000, 29_700_000, "080"), (50_000_000, 54_000_000, "081"), (144_000_000, 148_000_000, "082"), (430_000_000, 450_000_000, "083"))
 
+    def _rpt_offset_menu(self, hz: int) -> str:
+        addr = next((a for lo, hi, a in self.RPT_OFFSET_MENU if lo <= hz < hi), None)
+        if addr is None:
+            raise RadioError("this band has no repeater shift (10m, 6m, 2m and 70cm have)")
+        return addr
+
     async def reverse(self) -> dict:
         c = self._need_client()
         if self.state.get("mode") not in ("FM", "FM-N", "DATA-FM", "C4FM"):
             raise RadioError("Reverse works in FM, on a repeater frequency")
+        ifa = await self._ask(c, "IF;")
+        if self._vm_state(ifa) in ("memory", "memory_tune"):
+            return await self._reverse_memory(c, ifa)
         hz = self.state.get("frequency") or 0
-        addr = next((a for lo, hi, a in self.RPT_OFFSET_MENU if lo <= hz < hi), None)
-        if addr is None:
-            raise RadioError("this band has no repeater shift (10m, 6m, 2m and 70cm have)")
+        addr = self._rpt_offset_menu(hz)
         ans = await self._guard_cat(c.request("OS0;"))
         shift = frame.SHIFTS.get(ans[3]) if isinstance(ans, str) and len(ans) == 5 and ans.startswith("OS0") else None
         if shift not in ("plus", "minus"):
@@ -433,6 +441,92 @@ class YaesuCatDriver(RadioDriver):
         self._update(reverse_hz=None if back else new)
         log.warning("reverse %s: %d -> %d Hz (offset %d Hz, shift was %s)", "off" if back else "on", hz, new, off, shift)
         return {"on": not back, "hz": new, "offset_hz": off}
+
+    # Reverse on a memory channel (Jorge, 11 Dec 2026: "if I am in memory mode and press the reverse button, the radio comes out of memory and back to VFO; I would like to stay
+    # in memory until I press Back to VFO"). BENCH-FOUND on the real FT-991A (11 Dec 2026): ANY FA; set leaves memory mode (also from memory tune), so the channel is moved the way
+    # the dial moves it instead: EU/ED (the main dial, 100 Hz a step, 1 kHz with FAST on, 01-99 steps a command) put the radio in MEMORY TUNE (IF P7 = 2) on that channel,
+    # and OS sets the memory tune's shift (P7 stays 2). Pressing REV again is the V/M key, which takes memory tune back to the channel's own frequency and shift (P7 = 1);
+    # Back to VFO from memory tune is V/M twice. The radio's display shows the channel number with "MT" while reversed; nothing is written to the channel.
+    async def _reverse_memory(self, c, ifa: str) -> dict:
+        d = self.proto.decode(ifa) or {}
+        ch, st = d.get("memory_channel"), d.get("vfo_memory")
+        if st == "memory_tune" and self.state.get("reverse_hz") and self.state.get("reverse_hz") == d.get("frequency") and self._rev_channel == ch:
+            await self._guard_cat(c.send("VM;"))                          # back to the channel exactly as it is stored
+            await asyncio.sleep(self.t.settle_s)
+            back = (self.proto.decode(await self._ask(c, "IF;") or "") or {})
+            self._rev_channel = None
+            self._update(reverse_hz=None)
+            await self._settled_reads(["IF;", "MD0;"])
+            log.warning("reverse off on memory channel %s: back to %s Hz (V/M from memory tune)", ch, back.get("frequency"))
+            return {"on": False, "hz": back.get("frequency"), "offset_hz": None, "memory_channel": ch}
+        stored = next((m for m in (self._mem_cache or []) if m["channel"] == ch), None)
+        if st == "memory":                                                # one dial step up and down: memory tune on the channel, same frequency
+            for attempt in (1, 2):
+                await self._dial(c, 100)
+                await self._dial(c, -100)
+                d = self.proto.decode(await self._guard_cat(c.request("IF;"))) or {}
+                if d.get("vfo_memory") == "memory_tune" and (stored is None or d.get("frequency") == stored["frequency"]):
+                    break
+                # BENCH-FOUND: right after some recalls the dial moves from the VFO's frequency instead of the channel's; V/M (back to the channel) and again cures it
+                log.warning("reverse on memory channel %s: memory tune started at %s Hz, not the channel's %s; pressing V/M and trying again", ch, d.get("frequency"),
+                            stored and stored["frequency"])
+                await self._guard_cat(c.send("VM;"))
+                await asyncio.sleep(self.t.settle_s)
+            else:
+                raise RadioError("the radio did not start memory tune on the channel's frequency: press its V/M key once and try again")
+        hz = d.get("frequency") or 0
+        try:
+            addr = self._rpt_offset_menu(hz)
+        except RadioError:
+            if st == "memory":
+                await self._guard_cat(c.send("VM;"))                      # leave the channel as it was (out of memory tune)
+            raise
+        ans = await self._ask(c, "OS0;")
+        shift = frame.SHIFTS.get(ans[3]) if isinstance(ans, str) and len(ans) == 5 and ans.startswith("OS0") else None
+        if shift not in ("plus", "minus"):
+            if st == "memory":
+                await self._guard_cat(c.send("VM;"))                      # leave the channel as it was (out of memory tune)
+            raise RadioError("this channel has no repeater shift (simplex): nothing to reverse")
+        raw = await self.menu_read(addr)
+        if not raw.isdigit():
+            raise RadioError(f"unexpected repeater offset {raw!r}")
+        off = int(raw) * 1000
+        new = hz + off if shift == "plus" else hz - off
+        await self._dial(c, new - hz)
+        got = (self.proto.decode(await self._guard_cat(c.request("IF;"))) or {}).get("frequency")
+        if got != new and got is not None and (new - got) % 100 == 0 and abs(new - got) < 100_000:
+            await self._dial(c, new - got)                                # a step the radio rounded: once more, in 100 Hz steps
+            got = (self.proto.decode(await self._guard_cat(c.request("IF;"))) or {}).get("frequency")
+        if got != new:
+            raise RadioError(f"the radio did not tune the channel to {new} Hz (it reads {got}); press its V/M key to go back to the channel")
+        await self._guard_cat(c.send(frame.shift_set("minus" if shift == "plus" else "plus")))
+        self._rev_channel = ch
+        self._update(reverse_hz=new)
+        await self._settled_reads(["IF;", "MD0;"])
+        log.warning("reverse on on memory channel %s: %d -> %d Hz in memory tune (offset %d Hz, shift was %s)", ch, hz, new, off, shift)
+        return {"on": True, "hz": new, "offset_hz": off, "memory_channel": ch}
+
+    async def _dial(self, c, delta_hz: int) -> None:
+        """Turn the main dial by delta_hz (a multiple of 100 Hz): EU/ED with FAST on for whole kHz, then 100 Hz steps; FAST is put back as it was."""
+        if delta_hz % 100:
+            raise RadioError(f"cannot tune by {delta_hz} Hz with the dial (100 Hz steps)")
+        up, n = delta_hz > 0, abs(delta_hz) // 100
+        khz, hundreds = divmod(n, 10)
+        fs = await self._ask(c, "FS;")
+        try:
+            for fast, count in ((1, khz), (0, hundreds)):
+                if not count:
+                    continue
+                await self._guard_cat(c.send(f"FS{fast};"))
+                while count:
+                    k = min(count, 99)
+                    await self._guard_cat(c.send(f"{'EU' if up else 'ED'}0{k:02d};"))
+                    await asyncio.sleep(0.05)
+                    count -= k
+        finally:
+            if fs in ("FS0;", "FS1;"):
+                await self._guard_cat(c.send(fs))
+        await asyncio.sleep(self.t.settle_s)
 
     async def set_split(self, on: bool) -> None:
         """Split = receive on A, transmit on B. FT3; = TX on VFO B, FT2; = TX on VFO A (bench-verified); read FT; -> FT1;/FT0;."""
@@ -719,7 +813,7 @@ class YaesuCatDriver(RadioDriver):
         # even reports P7 = 1, but the radio does not retune: the display says the new channel while the audio stays on the frequency the band key chose. The V/M key (which the Win4Yaesu
         # manual also names as the way out of this state) brings it back; only then is MC sent.
         before = await self._ask(c, "IF;")
-        if self._vm_state(before) == "other":
+        if self._vm_state(before) in ("other", "memory_tune"):
             log.warning("memory recall: the radio is in a special memory state (IF %s); pressing V/M first so that channel %d really retunes it", before, channel)
             await self._guard_cat(c.send("VM;"))
             await asyncio.sleep(self.t.settle_s * 2)
@@ -738,8 +832,8 @@ class YaesuCatDriver(RadioDriver):
             if not self._recall_took(ans, channel):
                 state = (self.proto.decode(ans) or {}).get("vfo_memory")
                 log.warning("memory recall: the radio did not go to channel %d (state %r, IF %s); %s and sending %s again", channel, state,
-                            ans, "pressing V/M once" if state == "other" else "no V/M needed", cmd)
-                if state == "other":
+                            ans, "pressing V/M once" if state in ("other", "memory_tune") else "no V/M needed", cmd)
+                if state in ("other", "memory_tune"):
                     await self._guard_cat(c.send("VM;"))
                     await asyncio.sleep(self.t.settle_s)
                 await self._guard_cat(c.send(cmd))
@@ -789,6 +883,10 @@ class YaesuCatDriver(RadioDriver):
         st = self._vm_state(await self._ask(c, "IF;"))
         if st == "vfo":
             return
+        if st == "memory_tune":                                          # V/M from memory tune goes back to the channel first (bench-verified)
+            await self._guard_cat(c.send("VM;"))
+            await asyncio.sleep(self.t.settle_s * 2)
+            st = self._vm_state(await self._ask(c, "IF;"))
         if st != "memory":
             raise RadioError("the radio is in a special memory mode: press its V/M key once and try again")
         await self._guard_cat(c.send("VM;"))
@@ -990,10 +1088,16 @@ class YaesuCatDriver(RadioDriver):
         """Back from memory mode to the VFO: VM; is the radio's V/M key (a toggle), so it is only sent while the radio is in memory mode."""
         self._need_memories()
         c = self._need_client()
-        if self.state.get("vfo_memory") != "memory":
+        if self.state.get("vfo_memory") not in ("memory", "memory_tune"):
             return
         if self.state.get("tx") or self.state.get("tuning"):
             raise RadioError("cannot change while transmitting")
+        if self._vm_state(await self._ask(c, "IF;")) == "memory_tune":   # memory tune (reversed, or moved with the dial): V/M goes to the channel first, then to the VFO
+            await self._guard_cat(c.send("VM;"))
+            await asyncio.sleep(self.t.settle_s)
+        if self._rev_channel is not None:
+            self._rev_channel = None
+            self._update(reverse_hz=None)
         await self._guard_cat(c.send("VM;"))
         await asyncio.sleep(self.t.settle_s)
         log.info("back to VFO: sent VM;, radio answers IF with %s", await self._guard_cat(c.request("IF;")))

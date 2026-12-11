@@ -42,6 +42,10 @@ and goes back by itself if the new version does not start. Settings and accounts
 | `radio-remote-rade-linux-aarch64.tar.xz` | the optional RADE library (FreeDV neural modes V1 and V2) for a Raspberry Pi, installed with `install_rade.sh` (the PC build is `…-x86_64.tar.xz`) |
 | `SHA256SUMS` | checksums of all of the above |
 
+### What is new in 1.1.68
+
+- **FT-991A: REV on a memory channel keeps you in memory mode.** Pressing REV on a recalled channel now uses the radio's memory tune, so the channel number stays and the badge shows MT. Press REV again to go back to the stored channel; Back to VFO works from memory tune too.
+
 ### What is new in 1.1.67
 
 - **FT-991A in FM: Contour and Notch show N/A.** The radio keeps both switched on in FM and refuses to turn them off, so the filter bar dims them and explains why on tap, the filter scale no longer draws them, and the Filters & DSP window greys out their controls while in FM.

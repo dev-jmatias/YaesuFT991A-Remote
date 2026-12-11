@@ -240,7 +240,7 @@ async def test_memory_then_band_then_memory_again_shows_the_new_memory_not_a_sta
     await d.memory_select(5)                                                  # 20 m USB, stored 14.200
     assert d.state["frequency"] == 14_200_000 and d.state["vfo_memory"] == "memory"
     await d.set_band("40m")                                                   # BENCH-FOUND: the band key in memory mode puts the radio in MEMORY TUNE (P7 = 2) on 7.074
-    assert d.state["vfo_memory"] == "other" and d.state["frequency"] == 7_074_000
+    assert d.state["vfo_memory"] == "memory_tune" and d.state["frequency"] == 7_074_000
     n = len(sim.log)
     await d.memory_select(11)                                                 # 2 m calling, stored 145.500 FM
     assert sim.log[n:].count("VM") == 1                                       # V/M was pressed first: a recall straight from memory tune does not retune the radio

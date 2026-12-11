@@ -178,7 +178,7 @@ def decode(frame: str) -> dict:
             raise FrameError("bad IF mode")
         return {
             "frequency": _int(p[3:12]), "mode": MODES[p[19]], "rit": p[17] == "1", "xit": p[18] == "1",
-            "clarifier_hz": offset, "vfo_memory": {"0": "vfo", "1": "memory"}.get(p[20], "other"),
+            "clarifier_hz": offset, "vfo_memory": {"0": "vfo", "1": "memory", "2": "memory_tune"}.get(p[20], "other"),     # 2 = memory tune (the channel moved with the dial; bench-verified)
             "memory_channel": (int(p[:3]) or None) if p[:3].isdigit() else None,        # IF P1: 001-117 while in memory mode
         }
     if cmd == "OI":
