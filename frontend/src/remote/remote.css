@@ -161,11 +161,13 @@ html[data-remote] .remote-bmf-row > .modesel { flex: 1.4 1 0 !important; }
 
 
 /* ---- r6, phones: Tuning step on two lines of the same-size buttons: − step + Tune Scan, then Memories RX EQ TX EQ ---- */
-html[data-remote] .block.tuning .steprow { display: grid !important; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 4px !important; }
-html[data-remote] .block.tuning .steprow > * { grid-column: span 3 !important; width: auto !important; padding: 2px 2px 2px 8px !important; text-align: center; }
+html[data-remote] .block.tuning .steprow { display: grid !important; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 4px !important; }
+html[data-remote] .block.tuning .steprow > * { grid-column: span 6 !important; width: auto !important; padding: 2px 2px 2px 8px !important; text-align: center; }
 html[data-remote] .block.tuning .steprow > #dn, html[data-remote] .block.tuning .steprow > #up { padding: 0 !important; }
 html[data-remote] .block.tuning .steprow > #stepsel { padding: 0 2px !important; text-align-last: center; }
-html[data-remote] .block.tuning .steprow > [data-mem], html[data-remote] .block.tuning .steprow > [data-mem] ~ button { grid-column: span 5 !important; }
+html[data-remote] .block.tuning .steprow > [data-mem], html[data-remote] .block.tuning .steprow > [data-mem] ~ button { grid-column: span 10 !important; }
+/* memory mode (Jorge, 11 Dec 2026): the channel up and down keys side by side, sharing one button's width (Mem, Back to VFO, up down on one line) */
+html[data-remote] .block.tuning .steprow > [data-mem] ~ button:is([data-mup], [data-mdn]) { grid-column: span 5 !important; padding: 0 !important; }
 
 /* ---- r6, phones: Band and Mode as two same-size buttons with their titles on top; the list opens under its own button, as wide as it ---- */
 html[data-remote] .remote-bmf > .blabel, html[data-remote] .block.remote-bmf > h3.blabel:empty { display: none; }
@@ -663,9 +665,10 @@ html[data-remote=tablet] .rt-side .remote-dd-auto > .remote-ddbtn, html[data-rem
 html[data-remote=tablet] .rt-side .remote-dd-auto > .remote-ddbtn::before { display: block; }
 html[data-remote=tablet] .rt-side :is(.remote-dd-auto, .remote-dd:not(.remote-dd-mode)) > .remote-ddbtn:not(:focus-visible) { border-color: var(--line2) !important; }
 /* Tuning step: one grid, one gap */
-html[data-remote=tablet] .rt-side .steprow { display: grid !important; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 6px !important; }
-html[data-remote=tablet] .rt-side .steprow > * { grid-column: span 3; width: auto !important; min-width: 0; margin: 0 !important; flex: none !important; }
-html[data-remote=tablet] .rt-side .steprow > :nth-child(n+6) { grid-column: span 5; }
+html[data-remote=tablet] .rt-side .steprow { display: grid !important; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 6px !important; }
+html[data-remote=tablet] .rt-side .steprow > * { grid-column: span 6; width: auto !important; min-width: 0; margin: 0 !important; flex: none !important; }
+html[data-remote=tablet] .rt-side .steprow > :nth-child(n+6) { grid-column: span 10; }
+html[data-remote=tablet] .rt-side .steprow > :is([data-mup], [data-mdn]) { grid-column: span 5; }
 html[data-remote=tablet] .rt-side .steprow > [hidden] { display: none !important; }
 html[data-remote=tablet] .rt-side .steprow > .remote-dd-auto > .remote-ddbtn { height: 100% !important; width: 100%; }
 html[data-remote=tablet] .rt-side .steprow > .remote-dd-auto { padding: 0 !important; }
@@ -1155,7 +1158,7 @@ html[data-desk2][data-remote=tablet] .app.app[data-tab=radio]:is(:not([data-side
 .lm-chk { display: inline-flex; align-items: center; gap: 4px; font-size: .8rem; color: var(--text); white-space: nowrap; }
 .lm-sp { flex: 1; }
 .lm-status { font-size: .75rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lm-map { position: relative; background: #0c1219; }
+.lm-map { position: relative; z-index: 0; isolation: isolate; background: #0c1219; }   /* keep Leaflet's own z-indexes (400 to 1000) inside the map, so sheets such as Memory channels show on top */
 .lm-map.leaflet-container { background: #0c1219; }
 .lm-map.leaflet-container { font: inherit; font-size: .75rem; }
 .lm-map .leaflet-control-attribution { background: rgba(8, 9, 11, .7); color: #8a93a0; font-size: .62rem; }

@@ -42,6 +42,11 @@ and goes back by itself if the new version does not start. Settings and accounts
 | `radio-remote-rade-linux-aarch64.tar.xz` | the optional RADE library (FreeDV neural modes V1 and V2) for a Raspberry Pi, installed with `install_rade.sh` (the PC build is `…-x86_64.tar.xz`) |
 | `SHA256SUMS` | checksums of all of the above |
 
+### What is new in 1.1.66
+
+- **Memory mode: channel up and down keys side by side.** On phones and tablets, Mem, Back to VFO and the channel up and down keys now sit on one line, with up and down sharing one key's width.
+- **Computers: the Memory channels list shows above the live map.** It was hidden behind the map before.
+
 ### What is new in 1.1.65
 
 - **Phones and tablets: a new look, taken from Radio Remote.** An arc S-meter (signal on receive, power on transmit, ALC inside), an ALC bar that holds its peak for 0.7 s, boxed labels, and one A/B key on the FT-991A. Tablets show the filter scale (passband, IF shift, notch and the live receive audio) under VFO-B, and each digital mode has its own key in the bottom bar. The FT8/FT4, SSTV, CW, RTTY and JS8 screens are tidied: long help text sits behind small (i) keys, and every key has the same size.
