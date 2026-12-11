@@ -1158,7 +1158,7 @@ html[data-desk2][data-remote=tablet] .app.app[data-tab=radio]:is(:not([data-side
 .lm-chk { display: inline-flex; align-items: center; gap: 4px; font-size: .8rem; color: var(--text); white-space: nowrap; }
 .lm-sp { flex: 1; }
 .lm-status { font-size: .75rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lm-map { position: relative; background: #0c1219; }
+.lm-map { position: relative; z-index: 0; isolation: isolate; background: #0c1219; }   /* keep Leaflet's own z-indexes (400 to 1000) inside the map, so sheets such as Memory channels show on top */
 .lm-map.leaflet-container { background: #0c1219; }
 .lm-map.leaflet-container { font: inherit; font-size: .75rem; }
 .lm-map .leaflet-control-attribution { background: rgba(8, 9, 11, .7); color: #8a93a0; font-size: .62rem; }
