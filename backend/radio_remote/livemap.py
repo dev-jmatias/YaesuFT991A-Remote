@@ -69,6 +69,7 @@ class PskFeed:
     KEEP_S = 600            # reports older than this are dropped
     KEEP_MINE_S = 1800      # ... except those of our own signal
     IDLE_S = 180            # no page asked for this long: disconnect (the feed is busy)
+    MAX_PACKET = 64 * 1024  # larger MQTT packets are refused (the connection is dropped and retried)
 
     def __init__(self, open_conn=None, clock=time.time):
         self._open = open_conn or asyncio.open_connection
@@ -136,19 +137,23 @@ class PskFeed:
                     except asyncio.TimeoutError:
                         continue
                     n, mult = 0, 1
-                    while True:
+                    for _ in range(4):                                                # MQTT: the length is at most 4 bytes
                         d = (await reader.readexactly(1))[0]
                         n += (d & 0x7F) * mult
                         mult *= 128
                         if not d & 0x80:
                             break
+                    else:
+                        raise ValueError("bad MQTT packet length")
+                    if n > self.MAX_PACKET:                                           # a report is a few hundred bytes: never buffer a huge one
+                        raise ValueError(f"MQTT packet too large ({n} bytes)")
                     body = await reader.readexactly(n) if n else b""
-                    if head[0] >> 4 == 3:                                             # PUBLISH (QoS 0)
+                    if head[0] >> 4 == 3 and len(body) >= 2:                          # PUBLISH (QoS 0)
                         tl = struct.unpack("!H", body[:2])[0]
                         self._take(body[2 + tl:])
                 writer.close()
                 self.status = "off"
-            except (OSError, asyncio.IncompleteReadError, asyncio.TimeoutError) as e:
+            except (OSError, asyncio.IncompleteReadError, asyncio.TimeoutError, ValueError) as e:
                 self.status = "offline"
                 log.info("PSK Reporter feed: %s; retrying in %ss", e, backoff)
                 await asyncio.sleep(backoff)
@@ -161,16 +166,19 @@ class PskFeed:
     def _take(self, payload: bytes) -> None:
         try:
             m = json.loads(payload)
-        except ValueError:
+            if not isinstance(m, dict):
+                return
+            s, r = grid_to_latlon(str(m.get("sl", ""))), grid_to_latlon(str(m.get("rl", "")))
+            if not s or not r:
+                return
+            now = self.clock()
+            band = str(m.get("b") or band_of(float(m.get("f", 0)) / 1e6))
+            sc, rc = str(m.get("sc", ""))[:20], str(m.get("rc", ""))[:20]
+            report = {"sc": sc, "rc": rc, "s": s, "r": r, "b": band[:8], "md": str(m.get("md", ""))[:12], "rp": m.get("rp"),
+                      "f": m.get("f"), "t": int(m.get("t", now)), "at": now}
+        except (ValueError, TypeError):                                       # a malformed report is skipped; it must not stop the feed
             return
-        s, r = grid_to_latlon(m.get("sl", "")), grid_to_latlon(m.get("rl", ""))
-        if not s or not r:
-            return
-        now = self.clock()
-        band = m.get("b") or band_of(float(m.get("f", 0)) / 1e6)
-        self.reports[(m.get("sc", ""), m.get("rc", ""), band)] = {
-            "sc": m.get("sc", ""), "rc": m.get("rc", ""), "s": s, "r": r, "b": band, "md": m.get("md", ""), "rp": m.get("rp"),
-            "f": m.get("f"), "t": int(m.get("t", now)), "at": now}
+        self.reports[(sc, rc, band)] = report
         if len(self.reports) > 20000 or now - self._pruned > 30:
             self._pruned = now
             self._prune()
@@ -388,6 +396,8 @@ class DxCluster:
                     if not chunk:
                         raise ConnectionError("the cluster closed the connection")
                     buf += chunk
+                    if len(buf) > 16384 and b"\n" not in buf[-16384:]:
+                        buf = buf[-4096:]                               # a cluster that never ends its lines: keep only the tail
                     if not logged_in and re.search(rb"(login|call|enter your)[^\n]*[:>]\s*$", buf[-200:], re.I):
                         writer.write(call.encode() + b"\r\n")
                         await writer.drain()
