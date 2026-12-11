@@ -93,7 +93,7 @@ export function openMemories(ctx) {
 
   function paint() {
     const s = ctx.S.state, filter = q("[data-q]").value.trim().toLowerCase();
-    const inMem = s.vfo_memory === "memory";
+    const inMem = ["memory", "memory_tune"].includes(s.vfo_memory);
     q("[data-vfo]").disabled = !inMem;
     q("[data-export]").disabled = !items.length;
     const list = q("[data-list]");
@@ -279,7 +279,7 @@ export function createMemoryButtons(host, ctx) {
   onMemoryList(() => { up.disabled = dn.disabled = store.items.length < 2; });
   return {
     update() {
-      const inMem = ctx.S.state.vfo_memory === "memory";
+      const inMem = ["memory", "memory_tune"].includes(ctx.S.state.vfo_memory);
       mem.classList.toggle("on", inMem);
       back.hidden = dn.hidden = up.hidden = !inMem;
       if (inMem) { ensureMemoryList(); up.disabled = dn.disabled = store.items.length < 2; }

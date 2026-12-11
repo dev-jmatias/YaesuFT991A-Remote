@@ -42,6 +42,8 @@ class SimulatedFT991A:
         self.am_deletes = 0        # non-zero: AM empties THIS channel instead of the recalled one (a faulty radio, for the safety test)
         self.refuse_writes = False  # True: an MT write is answered with ?; and stores nothing
         self.mem_ch = 0            # 0 = VFO mode, else the recalled memory channel
+        self.fast = 0              # FS: the dial's FAST (EU/ED steps 1 kHz instead of 100 Hz, UP/DN 50 kHz instead of 5 kHz)
+        self.tune_os = None        # the shift set while in memory tune (None = the channel's own)
         self.mc_keeps_vfo = False  # True: a recall changes the channel only, IF keeps answering with the VFO frequency (seen on a friend's FT-991A)
         self.vfo_freq = None       # the VFO frequency while a memory is recalled
         self.levels = {"AG0": 80, "RG0": 255, "MG": 50, "PC": 50, "SQ0": 0}
@@ -149,6 +151,8 @@ class SimulatedFT991A:
             if not p:
                 return await self._send(f"{name}{getattr(self, attr):09d};")
             if len(p) == 9 and p.isdigit() and 30_000 <= int(p) <= 470_000_000:
+                if name == "FA" and self.mem_ch:                                         # BENCH-FOUND (11 Dec 2026): FA in memory mode or memory tune leaves for VFO mode
+                    self.mem_ch, self.mem_tune, self.mem_stuck, self.tune_os = 0, False, False, None
                 setattr(self, attr, int(p))
                 return
             return await self._send("?;")
@@ -228,6 +232,21 @@ class SimulatedFT991A:
             if int(p) == 14:
                 self.mode = "AM"                                                         # the AIR band comes up in AM
             return
+        if name == "FS":
+            if not p:
+                return await self._send(f"FS{self.fast};")
+            if p in ("0", "1"):
+                self.fast = int(p)
+                return
+            return await self._send("?;")
+        if name in ("EU", "ED", "UP", "DN") and (p == "" if name in ("UP", "DN") else (len(p) == 3 and p[0] == "0" and p[1:].isdigit() and p[1:] != "00")):
+            step = (1000 if self.fast else 100) if name in ("EU", "ED") else (50_000 if self.fast else 5000)
+            n = int(p[1:]) if name in ("EU", "ED") else 1
+            if self.mem_ch and not self.mem_tune and not self.mem_check:                 # BENCH-FOUND: the dial on a recalled channel = memory tune (P7 = 2) from the channel's frequency
+                self.mem_tune, self.mem_stuck = True, False
+                self.freq, self.mode = self.memories[self.mem_ch][0], self.memories[self.mem_ch][1]
+            self.freq += step * n * (1 if name in ("EU", "UP") else -1)
+            return
         if name == "FT":
             if not p:
                 return await self._send(f"FT{self.ft};")
@@ -286,7 +305,9 @@ class SimulatedFT991A:
             return
         if name in ("CT", "OS", "CN"):                                                   # tone mode, shift, tone number: what the radio shows is the recalled channel's own
             cur = self.mem_tone.get(self.mem_ch) if self.mem_ch else self.vfo_tone
-            cur = cur if cur is not None else {"CT": "0", "OS": "0", "CN0": "000", "CN1": "000"}
+            cur = dict(cur if cur is not None else {"CT": "0", "OS": "0", "CN0": "000", "CN1": "000"})
+            if self.mem_tune and self.tune_os is not None:
+                cur["OS"] = self.tune_os
             key = {"CT": "CT", "OS": "OS"}.get(name)
             if name == "CN":
                 if len(p) == 2 and p in ("00", "01"):
@@ -303,6 +324,8 @@ class SimulatedFT991A:
                     return await self._send("?;")                                              # shift exists in FM only (manual)
                 if not self.mem_ch:
                     self.vfo_tone[key] = p[1]
+                elif self.mem_tune and name == "OS":
+                    self.tune_os = p[1]                                                  # BENCH-FOUND: OS in memory tune sets the tune's shift (P7 stays 2)
                 return
             return await self._send("?;")
         if name == "AM" and not p:
@@ -332,6 +355,9 @@ class SimulatedFT991A:
             return
         if name == "VM" and not p and self.mem_tune:
             self.mem_tune = self.mem_stuck = False                                       # V/M from memory tune: back to the channel's own frequency (P7 = 1)
+            self.tune_os = None
+            if self.mem_ch in self.memories and not self.mc_keeps_vfo:
+                self.freq, self.mode = self.memories[self.mem_ch][0], self.memories[self.mem_ch][1]
             return
         if name == "MC" and len(p) == 3 and p.isdigit() and self.mem_tune and int(p) in self.memories:
             self.mem_tune, self.mem_stuck, self.mem_ch = False, True, int(p)             # BENCH-FOUND: the channel number changes, P7 = 1, but the radio does not retune

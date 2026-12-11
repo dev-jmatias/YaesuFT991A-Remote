@@ -122,12 +122,13 @@ export function createVfoPanels(host, ctx) {
   paintAudio();
   // In memory mode the badge shows the channel's name (as stored in the radio); the number is the fallback and the tooltip.
   const paintMem = () => {
-    const s = ctx.S.state, memb = q("[data-memb]"), inMem = s.vfo_memory === "memory";
+    const s = ctx.S.state, memb = q("[data-memb]"), inMem = ["memory", "memory_tune"].includes(s.vfo_memory);
     memb.hidden = !inMem;
     if (!inMem) return;
     const num = String(s.memory_channel ?? "").padStart(3, "0"), tag = memoryTag(s.memory_channel);
-    memb.textContent = tag || `MEM ${num}`;
-    memb.title = `Memory channel ${num}${tag ? `: ${tag}` : ""}`;
+    const mt = s.vfo_memory === "memory_tune";                                  // moved off the stored frequency (REV, or the dial): the radio shows "MT" too
+    memb.textContent = (tag || `MEM ${num}`) + (mt ? " MT" : "");
+    memb.title = `Memory channel ${num}${tag ? `: ${tag}` : ""}${mt ? " (memory tune: not on the stored frequency; REV or V/M goes back to it)" : ""}`;
     ensureMemoryList();
   };
   onMemoryList(paintMem);
