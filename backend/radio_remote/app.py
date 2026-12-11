@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import sys
-import hashlib
 import json
 import logging
 import os
@@ -20,7 +20,7 @@ from aiohttp import WSMsgType, web
 from . import __version__, admin, logs, sdnotify, updates
 from .audio.service import AudioService, AudioUnavailable
 from .auth import AuthStore, Session
-from .common import (COOKIE, K_AUDIO, K_AUTH, K_CFG, K_CFGPATH, K_DRIVER, K_GUARD, K_HUB, K_FTX, K_QSOLOG, K_PSK, K_REPORTER, K_RESTART, K_SESSION, K_SSTV, K_CW, K_RTTY, K_MENU, K_JS8,
+from .common import (COOKIE, K_AUDIO, K_AUTH, K_CFG, K_CFGPATH, K_DRIVER, K_GUARD, K_HUB, K_FTX, K_QSOLOG, K_LIVEMAP, K_PSK, K_REPORTER, K_RESTART, K_SESSION, K_SSTV, K_CW, K_RTTY, K_MENU, K_JS8,
                      K_RIGCTL, K_STARTED, K_UPDATES, CommandError, client_ip, is_https, read_json)
 from .lease import ControlLease, LeaseError
 from .radio import controls
@@ -88,6 +88,8 @@ class Hub:
         self.js8 = None                          # the JS8 engine (set by create_app)
         self.menu = None                         # the radio's menu (menu.py, set by create_app when the radio profile has one)
         self.scanner = RangeScanner(self)        # the start/stop frequency scan (scan.py)
+        self.scope_subs: set[str] = set()        # pages showing the filter scale (tablets, desktop): the receive audio rows go only to them
+        self._scope = None
         self.auto_width = lambda: True           # freedv.auto_width (set by create_app): widen a narrow radio filter when FreeDV is on
         self._widen_task: asyncio.Task | None = None
         self.eq_presets: dict[str, dict] = {}    # the equalizer sets saved by the operators (name -> {bands, cut}), shared like the equalizer itself
@@ -176,6 +178,40 @@ class Hub:
         for c in list(self.clients.values()):
             if not c.ws.closed:
                 asyncio.ensure_future(c.ws.send_str(data))
+
+    # ------------------------------------------------- the audio scope (from Radio Remote): rows for the filter scale
+    async def scope(self, conn_id: str, on: bool) -> None:
+        """A page shows (or stops showing) the filter scale. The radio's audio is captured while at least one page shows it, even when nobody listens."""
+        if not self.audio or not self.audio.available:
+            raise CommandError("no audio from the radio: the filter scale needs the radio's USB sound card")
+        (self.scope_subs.add if on else self.scope_subs.discard)(conn_id)
+        await self._scope_hold()
+
+    async def _scope_hold(self) -> None:
+        if self.scope_subs and self.audio.scope_feed is None:
+            from .audio.scope import AudioScope
+            self._scope = AudioScope()
+            self.audio.scope_feed = self._scope_feed
+            try:
+                await self.audio.hold_capture(True, "scope")
+            except AudioUnavailable as e:
+                self.audio.scope_feed, self._scope, self.scope_subs = None, None, set()
+                raise CommandError(str(e)) from None
+        elif not self.scope_subs and self.audio.scope_feed is not None:
+            self.audio.scope_feed, self._scope = None, None
+            await self.audio.hold_capture(False, "scope")
+
+    def _scope_feed(self, pcm: bytes) -> None:
+        sc = self._scope
+        if sc is None:
+            return
+        from .audio.scope import SPAN_HZ
+        for row in sc.feed(pcm):
+            data = json.dumps({"t": "scope", "r": base64.b64encode(row).decode("ascii"), "hz": SPAN_HZ})
+            for cid in list(self.scope_subs):
+                c = self.clients.get(cid)
+                if c and not c.ws.closed:
+                    asyncio.ensure_future(c.ws.send_str(data))
 
     def send_to(self, conn: str, msg: dict) -> None:
         c = self.clients.get(conn)
@@ -307,12 +343,16 @@ class Hub:
             self.auth.audit("power_on", session.username, None)
             await self.driver.power_on()
             return None
+        if typ == "scope":                       # the filter scale only reads the receive audio: no control needed, viewers too
+            on = msg.get("on")
+            if not isinstance(on, bool):
+                raise CommandError("scope needs on (true/false)")
+            await self.scope(conn_id, on)
+            return None
         if session.role == "viewer":
             raise CommandError("viewers cannot control the radio")
-        if not self.lease.holds(conn_id):
-            h = self.lease.holder
-            raise CommandError(f"{h.user} has control. Request control to take over." if h
-                               else "Nobody has control. Request control first.")
+        if not self.lease.holds(conn_id):                                # control is always on: the connection that acts takes it
+            await self.lease.claim(conn_id, session.username, session.role)
         if typ not in SCAN_KEEPS or (typ == "set_control" and msg.get("name") == "scan"):
             await self.scanner.stop("another command")                  # anything that touches the radio's frequency, mode, memory or keying ends the range scan
         if typ == "scan_range":
@@ -433,6 +473,11 @@ class Hub:
                 raise CommandError("quick split is not available for this radio")
             self._not_while_transmitting()
             await self.driver.vfo_op(op)
+        elif typ == "reverse":                                         # FM repeater: listen on the input (see the driver's reverse)
+            if not (caps.has("vfo_tone") and caps.has("menu")):
+                raise CommandError("Reverse is not available for this radio")
+            self._not_while_transmitting()
+            await self.driver.reverse()
         elif typ == "vfo_select":                                      # FTDX10: the app's A/B key (VS0 / VS1), like the radio's own
             if not caps.has("vfo_select"):
                 raise CommandError("this radio has no VFO select")
@@ -890,7 +935,7 @@ async def security_headers(request, handler):
     resp.headers.setdefault("Permissions-Policy", "camera=(), geolocation=(), microphone=(self)")
     resp.headers.setdefault(
         "Content-Security-Policy",
-        "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:; "
+        "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data: https://server.arcgisonline.com; "
         "style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     )
     if is_https(request):
@@ -1039,6 +1084,12 @@ async def ws_handler(request):
                 await ws.send_str(json.dumps({"t": "ack", "id": mid, "ok": False, "error": "internal error"}))
     finally:
         hub.clients.pop(conn_id, None)
+        if conn_id in hub.scope_subs:
+            hub.scope_subs.discard(conn_id)
+            try:
+                await hub._scope_hold()
+            except Exception:
+                log.exception("filter scale: could not stop the capture")
         if hub.ftx:
             hub.ftx.conn_gone(conn_id)
         await app[K_GUARD].release_owner(conn_id)   # never leave TX keyed by a dead connection
@@ -1279,8 +1330,12 @@ async def sstv_tx(request):
     app = request.app
     conn = request.query.get("conn", "")
     c = app[K_HUB].clients.get(conn)
-    if c is None or c.session.user_id != s.user_id or not app[K_HUB].lease.holds(conn):
-        raise web.HTTPForbidden(text="only the page that has control of the radio can transmit")
+    if c is None or c.session.user_id != s.user_id:
+        raise web.HTTPForbidden(text="only an open page of this user can transmit")
+    try:
+        await app[K_HUB].lease.claim(conn, c.session.username, c.session.role)          # control is always on: sending takes it
+    except LeaseError as e:
+        raise web.HTTPForbidden(text=str(e)) from None
     n = request.content_length or 0
     if n > MAX_UPLOAD:
         raise web.HTTPRequestEntityTooLarge(max_size=MAX_UPLOAD, actual_size=n)
@@ -1308,6 +1363,44 @@ async def ftx_info(request):
     return web.json_response(st)
 
 
+# ------------------------------------------------------------------ live map and DX Cluster (wide computers; as in Radio Remote)
+def _bands(request) -> set[str]:
+    from .livemap import BANDS
+    return {b for b in request.query.get("bands", "").split(",") if b in BANDS}
+
+
+async def livemap_reports(request):
+    """Who hears whom right now (PSK Reporter's live feed) on the bands asked for, newest first; the feed runs while the page asks."""
+    from .livemap import grid_to_latlon
+    feed = request.app[K_LIVEMAP][0]
+    cfg = request.app[K_CFG]
+    call, grid = config.ftx_callsign(cfg), config.ftx_grid(cfg)
+    mine = call if request.query.get("mine") == "1" else ""
+    feed.want(_bands(request), call)
+    try:
+        minutes = min(max(float(request.query.get("minutes", 15)), 1), 10)
+    except ValueError:
+        minutes = 10
+    return web.json_response({"status": feed.status, "home": {"call": call, "grid": grid, "ll": grid_to_latlon(grid)},
+                              "reports": feed.recent(_bands(request), minutes, 600, mine)})
+
+
+async def dxcluster_spots(request):
+    """The DX cluster's latest spots (the cluster connection runs while the page asks)."""
+    dx = request.app[K_LIVEMAP][1]
+    dx.want()
+    spots, cont = dx.recent(_bands(request), 400), ""
+    cfg = request.app[K_CFG]
+    if cfg["dxcluster"].get("same_continent", True) and request.query.get("all") != "1":
+        # only spots made by stations on this station's continent: what is heard from here, not from the other side of the world
+        from . import cty
+        mine = cty.info(cfg["dxcluster"].get("callsign") or config.ftx_callsign(cfg) or "")
+        cont = (mine or {}).get("continent", "")
+        if cont:
+            spots = [s for s in spots if ((cty.info(s["spotter"].split("-")[0]) or {}).get("continent") == cont)]
+    return web.json_response({"status": dx.status, "message": dx.message, "continent": cont, "spots": spots[:300]})
+
+
 def _operator(request):
     if request[K_SESSION].role == "viewer":
         raise web.HTTPForbidden(text="viewers cannot change the log")
@@ -1316,6 +1409,30 @@ def _operator(request):
 
 async def ftx_log_list(request):
     return web.json_response({"log": request.app[K_QSOLOG].recent(300), "total": len(request.app[K_QSOLOG].items)})
+
+
+async def ftx_worked(request):
+    """What the log has already worked, for the FT8/FT4 decode colours (as WSJT-X marks new DXCC, grids and calls): callsigns, countries
+    (named as the decodes name them, from the country files) and 4-character grids, on any band and on the band of ?mhz=."""
+    from . import cty
+    from .qsolog import band_of
+    try:
+        band = band_of(float(request.query.get("mhz", "0")))
+    except ValueError:
+        band = ""
+    out = {k: set() for k in ("calls", "countries", "grids", "calls_band", "countries_band", "grids_band")}
+    for q in request.app[K_QSOLOG].items:
+        call = (q.get("call") or "").upper()
+        if not call:
+            continue
+        here = bool(band) and q.get("band") == band
+        c, g = cty.country(call), (q.get("gridsquare") or "")[:4].upper()
+        for k, v in (("calls", call), ("countries", c), ("grids", g)):
+            if v:
+                out[k].add(v)
+                if here:
+                    out[k + "_band"].add(v)
+    return web.json_response({"band": band, **{k: sorted(v) for k, v in out.items()}})
 
 
 async def ftx_log_adif(request):
@@ -1333,8 +1450,12 @@ async def ftx_log_add(request):
     conn = b.pop("conn", None)
     if conn is not None:                                   # the page says which of the user's connections it is: only the one that has control of the radio keeps the log
         c = app[K_HUB].clients.get(conn) if isinstance(conn, str) else None
-        if c is None or c.session.user_id != s.user_id or not app[K_HUB].lease.holds(conn):
-            raise web.HTTPForbidden(text="only the page that has control of the radio can log contacts")
+        if c is None or c.session.user_id != s.user_id:
+            raise web.HTTPForbidden(text="only an open page of this user can log contacts")
+        try:
+            await app[K_HUB].lease.claim(conn, c.session.username, c.session.role)
+        except LeaseError as e:
+            raise web.HTTPForbidden(text=str(e)) from None
     b.setdefault("station_callsign", config.ftx_callsign(app[K_CFG]))
     b.setdefault("my_gridsquare", config.ftx_grid(app[K_CFG]))
     dup = app[K_QSOLOG].duplicate_of(b)
@@ -1630,6 +1751,12 @@ def create_app(cfg: dict, driver: RadioDriver | None = None, auth: AuthStore | N
         app[K_MENU] = app[K_HUB].menu = menu_mod.MenuService(driver, guard, app[K_HUB]._broadcast, lambda ev, detail: auth.audit(ev, None, None, detail), menu_mod.MenuDef(menu_mod.load(menu_model)))
     app[K_JS8] = app[K_HUB].js8 = js8_engine = Js8Engine(lambda: app[K_CFG], audio, app[K_HUB]._broadcast, lambda: driver.state.get("frequency") or 0, guard, lambda cid: cid in app[K_HUB].clients, driver)
     app[K_QSOLOG] = QsoLog(Path(cfg["storage"]["data_dir"]) / "ftx_log.jsonl")
+    from .livemap import PskFeed, DxCluster
+
+    async def _offline(*a, **k):                       # the tests never reach PSK Reporter or a real cluster
+        raise OSError("no network in tests")
+    net = _offline if os.environ.get("RADIO_REMOTE_TESTING") else None
+    app[K_LIVEMAP] = (PskFeed(open_conn=net), DxCluster(lambda: app[K_CFG], lambda: config.ftx_callsign(app[K_CFG]), open_conn=net))
     app[K_FTX] = app[K_HUB].ftx = ftx_engine = FtxEngine(lambda: app[K_CFG], audio, app[K_HUB]._broadcast, lambda: driver.state.get("frequency") or 0, guard,
                                                           lambda cid: cid in app[K_HUB].clients)
 
@@ -1651,6 +1778,8 @@ def create_app(cfg: dict, driver: RadioDriver | None = None, auth: AuthStore | N
             app[K_UPDATES].start()
 
     async def on_stop(app):
+        for x in app[K_LIVEMAP]:
+            await x.stop()
         await app[K_UPDATES].stop()
         app[K_HUB].cancel_mic_reset()
         await rigctl.stop()
@@ -1713,7 +1842,10 @@ def create_app(cfg: dict, driver: RadioDriver | None = None, auth: AuthStore | N
     app.router.add_post(r"/api/sstv/images/{name:[a-z0-9.-]+}/delete", sstv_image_delete)
     app.router.add_post("/api/sstv/tx", sstv_tx)
     app.router.add_get("/api/ftx", ftx_info)
+    app.router.add_get("/api/livemap", livemap_reports)
+    app.router.add_get("/api/dxcluster", dxcluster_spots)
     app.router.add_get("/api/ftx/log", ftx_log_list)
+    app.router.add_get("/api/ftx/worked", ftx_worked)
     app.router.add_post("/api/ftx/log", ftx_log_add)
     app.router.add_get("/api/ftx/log.adi", ftx_log_adif)
     app.router.add_post("/api/ftx/log/{id:[0-9a-f]+}/delete", ftx_log_delete)

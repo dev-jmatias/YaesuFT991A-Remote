@@ -71,6 +71,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     # FT8 / FT4 (the FT8/FT4 tab; see ftx_engine.py and audio/ftx.py). callsign / grid_square are sent in the messages (callsign empty = the FreeDV Reporter callsign);
     # tx_freq_hz = the audio frequency of our transmissions; tx_level_db = level of the tones sent to the radio (keep the ALC at zero); max_tx_repeats = how many times the
     # same message is repeated unanswered before transmitting stops by itself; cq_only = list only CQ calls; clock_check = warn when the Pi's clock is not synchronised.
+    "dxcluster": {"enabled": True, "host": "dxc.ve7cc.net", "port": 23, "callsign": "", "same_continent": True, "commands": ""},      # DX Cluster key (wide computers); commands: sent after login, one per line
     "ftx": {"mode": "FT8", "callsign": "", "grid_square": "", "tx_freq_hz": 1500, "tx_level_db": -6.0, "max_tx_repeats": 6, "cq_only": False, "clock_check": True},
     # Uploading logged FT8/FT4 contacts (see uploaders.py). Credentials stay in this file (readable by the service only) and are never shown again in the web page.
     # auto_* = upload a contact as soon as it is logged. clublog_api = the application key Club Log issues to a program.
@@ -143,6 +144,9 @@ def validate(cfg: dict) -> dict:
     if not 10 <= cfg["ui"]["swr_raw_at_3"] <= 255:
         raise ConfigError("ui.swr_raw_at_3 must be 10..255")
     a = cfg["audio"]
+    for k in ("input_device", "output_device"):          # "auto" typed into the device field (its placeholder says auto) means: find the radio's sound card
+        if isinstance(a.get(k), str) and a[k].strip().lower() in ("auto", "default-auto"):
+            a[k] = ""
     if a["backend"] not in ("auto", "alsa", "test"):
         raise ConfigError("audio.backend must be auto, alsa or test")
     if not 6000 <= a["opus_bitrate"] <= 128000:
@@ -163,6 +167,18 @@ def validate(cfg: dict) -> dict:
         raise ConfigError("logging.level invalid")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,38}/[A-Za-z0-9._-]{1,100}", cfg["updates"]["repo"]):
         raise ConfigError("updates.repo must look like owner/name")
+    dx = cfg["dxcluster"]
+    if not re.fullmatch(r"[A-Za-z0-9.-]{1,100}", str(dx["host"])):
+        raise ConfigError("dxcluster.host must be a host name such as dxc.ve7cc.net")
+    if isinstance(dx["port"], bool) or not isinstance(dx["port"], int) or not 1 <= dx["port"] <= 65535:
+        raise ConfigError("dxcluster.port must be 1..65535")
+    if not re.fullmatch(r"[A-Za-z0-9/]{0,15}", str(dx["callsign"])):
+        raise ConfigError("dxcluster.callsign: at most 15 letters, digits or /")
+    cmds = dx.get("commands", "")
+    if not isinstance(cmds, str) or len(cmds) > 500 or any(len(x) > 120 or not x.isprintable() for x in cmds.splitlines()):
+        raise ConfigError("dxcluster.commands: plain text, one cluster command per line (at most 500 characters)")
+    if not isinstance(dx.get("enabled", True), bool) or not isinstance(dx.get("same_continent", True), bool):
+        raise ConfigError("dxcluster.enabled and dxcluster.same_continent must be true or false")
     rp = cfg["reporter"]
     if rp["callsign"] and not re.fullmatch(r"[A-Za-z0-9/]{3,15}", rp["callsign"]):
         raise ConfigError("reporter.callsign: 3 to 15 letters, digits or /")
@@ -231,7 +247,11 @@ def validate(cfg: dict) -> dict:
 
 
 # Radios whose ALC meter does not use the FT-991A's full scale of 160 (what the config default is). Applies only when the file does not set it.
-ALC_FULL_BY_MODEL = {"ftdx10": 48, "ft710": 240}              # real FTDX10: a normal SSB voice sat just under the 50 % mark of the radio's ALC zone; real FT-710: voice into the radio's mic read raw ALC 110-130 with the radio's bar at the middle
+# Old model defaults: a settings save writes the whole config, so the file can hold a model's previous default as if the user had chosen it.
+# Read as "not chosen" so a corrected default still applies. FT-991A (from Radio Remote, Dec 2026): the real radio on a dummy load read raw ALC
+# peak 80 while its own ALC meter read 57 %, so its full scale is about 140; 160 (the old general default) and 255 count as not chosen.
+ALC_FULL_STALE = {"ft991a": (160, 255)}
+ALC_FULL_BY_MODEL = {"ft991a": 140, "ftdx10": 48, "ft710": 240}              # real FTDX10: a normal SSB voice sat just under the 50 % mark of the radio's ALC zone; real FT-710: voice into the radio's mic read raw ALC 110-130 with the radio's bar at the middle
 
 
 def load(path: str | os.PathLike | None) -> dict:
@@ -240,8 +260,10 @@ def load(path: str | os.PathLike | None) -> dict:
         with open(path, "rb") as f:
             user = tomllib.load(f)
         cfg = _merge(cfg, user)
-        if "meter_alc_full" not in user.get("ui", {}):
-            cfg["ui"]["meter_alc_full"] = ALC_FULL_BY_MODEL.get(cfg["radio"].get("model"), cfg["ui"]["meter_alc_full"])
+        model = cfg["radio"].get("model")
+        saved = user.get("ui", {}).get("meter_alc_full")
+        if saved is None or saved in ALC_FULL_STALE.get(model, ()):     # never set, or an old model default that a settings save wrote into the file
+            cfg["ui"]["meter_alc_full"] = ALC_FULL_BY_MODEL.get(model, cfg["ui"]["meter_alc_full"])
     return validate(cfg)
 
 
@@ -273,7 +295,11 @@ def save(cfg: dict, path: str | os.PathLike) -> None:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(p.suffix + ".tmp")
-    tmp.write_text(dumps(cfg), encoding="utf-8")
+    out = cfg
+    if cfg.get("ui", {}).get("meter_alc_full") == ALC_FULL_BY_MODEL.get(cfg.get("radio", {}).get("model")):
+        out = copy.deepcopy(cfg)                   # the model's own default is not written, so a later correction of it still applies
+        del out["ui"]["meter_alc_full"]
+    tmp.write_text(dumps(out), encoding="utf-8")
     if p.exists():
         p.replace(p.with_suffix(p.suffix + ".bak"))
     tmp.replace(p)

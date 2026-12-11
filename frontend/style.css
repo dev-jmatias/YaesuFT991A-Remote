@@ -1216,3 +1216,59 @@ html[data-tabbed] .ftxgo { display: none !important; }
 /* the send boxes (CW, RTTY, JS8): room between the line with the callsign and message and the line with the buttons */
 .cw-send .row + .row { margin-top: 12px; }
 .cw-send .blabel + .ftx-notice + .row, .cw-send .blabel + .row { margin-top: 4px; }
+
+/* ======================================================================================================================================
+   Phones and tablets (narrower than 1100 px): the look carried over from Radio Remote (v164-v186, Dec 2026). Wide screens are unchanged:
+   every rule here sits under @media (max-width: 1099px), and the few elements added for it are hidden on wide screens.
+   ====================================================================================================================================== */
+
+/* the analog arc S-meter (tablets, meters.js draws it in place of the SIGNAL bar); remote.css sizes it */
+.arcmeter { position: relative; }
+.arcmeter canvas { display: block; width: 100%; max-width: 260px; aspect-ratio: 178 / 112; margin: 0 auto; }
+.arc-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Filters & DSP: every row starts with a boxed label like the on/off buttons beside it (controls.js puts both labels in; one shows) */
+.filters button.lbl { display: none; }
+@media (max-width: 1099px) {
+  .filters .crow .alabel { display: none; }
+  .filters .crow button.lbl { display: inline-flex; align-items: center; width: 100%; justify-content: flex-start; cursor: default; pointer-events: none; }
+}
+
+/* no x10 switch on the dial strip: there it always moves by the tuning step (Jorge, 6 Dec 2026; tuning-strip.js ignores x10 here) */
+@media (max-width: 1099px) { .strip-coarse { display: none; } }
+
+/* Settings (Administration / Account): compact, as on the station screen - smaller titles over the controls, one height for every box
+   and button, the cards side by side when there is room */
+@media (max-width: 1099px) {
+  html:not([data-remote]) .sheettabs { gap: 4px; margin-bottom: 8px; }
+  html:not([data-remote]) .sheettabs button { min-height: 30px; padding: 0 14px; font-size: .82rem; }
+  html:not([data-remote]) .cfg { gap: 8px; }
+  html:not([data-remote]) .cfg fieldset { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 10px; padding: 6px 10px 10px; align-items: end; }
+  html:not([data-remote]) .cfg legend { font-size: .62rem; }
+  html:not([data-remote]) .cfg label { gap: 2px; font-size: .72rem; }
+  html:not([data-remote]) .cfg label.chk { grid-column: auto; min-height: 30px; box-sizing: border-box; padding: 0 8px; gap: 6px; border: 1px solid var(--line);
+    border-radius: 6px; font-size: .72rem; background: var(--panel2); }
+  html:not([data-remote]) .cfg label.chk.wide { grid-column: 1 / -1; }
+  html:not([data-remote]) .cfg label.chk input { margin: 0; flex: none; }
+  html:not([data-remote]) .sheetbody input:not([type=checkbox]):not([type=radio]):not([type=range]), html:not([data-remote]) .sheetbody select {
+    height: 30px; min-height: 30px; box-sizing: border-box; padding: 0 8px; font-size: .8rem; }
+  html:not([data-remote]) .sheetbody button { min-height: 30px; padding: 0 14px; font-size: .8rem; }
+  html:not([data-remote]) .cfg > button { justify-self: start; min-width: 140px; }
+  html:not([data-remote]) .sheetbody:has(> .card2) { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; align-items: start; }
+  html:not([data-remote]) .sheetbody:has(> .card2) > :not(.card2) { grid-column: 1 / -1; }
+  html:not([data-remote]) .card2 > h3 { font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; }
+  html:not([data-remote]) .sheetbody p { margin: 4px 0; }
+}
+
+/* Carried over from Radio Remote's style.css for the phones and tablets page (remote.css): the frequency wrapper (no box of its own on
+   wide screens), the power switch in the radio's top line, the Filters & DSP window and the filter buttons that do nothing in this mode */
+.fwrap { display: contents; }
+.radiobar button.aud.pwr.on { color: #000; border-color: var(--green); }
+.offtag { display: none; }
+.fmodal { position: fixed; inset: 0; z-index: 900; display: flex; align-items: flex-start; justify-content: center; padding: 10px; background: rgba(3, 6, 12, .6); }
+.fmodal-c { width: min(560px, 100%); max-height: calc(100vh - 20px); overflow: auto; background: var(--panel, #0d1424); border: 1px solid var(--line2); border-radius: 8px; padding: 8px 12px 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, .6); }
+.fmodal-c > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.fmodal-c > header h2 { margin: 0; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.fmodal .fclose { min-height: 28px; width: 32px; padding: 0; font-size: 1.2rem; line-height: 1; }
+.fbar .fb.na { opacity: .42; box-shadow: none !important; }
+.fbar .fb.na .fbv { color: var(--dim) !important; }

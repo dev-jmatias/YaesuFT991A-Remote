@@ -141,12 +141,24 @@ async def test_only_the_page_that_has_control_can_log(make_app, ftx):
     client = await make_app()
     root = await admin_user(client)
     ws, hello = await root.ws()                                              # the first page takes control by itself (nobody had it)
-    ws2, hello2 = await root.ws()                                            # a second page of the same user is only watching
+    ws2, hello2 = await root.ws()                                            # a second page of the same user (control is always on: logging takes it)
     r = await client.post("/api/ftx/log", json={**QSO, "conn": hello["conn"]}, headers=root.h)
     assert r.status == 201 and "conn" not in (await r.json())["q"]
     r = await client.post("/api/ftx/log", json={**QSO, "call": "W1AW", "conn": hello2["conn"]}, headers=root.h)
-    assert r.status == 403
-    r = await client.post("/api/ftx/log", json={**QSO, "call": "W1AW", "conn": "nonsense"}, headers=root.h)
-    assert r.status == 403
-    assert (await (await client.get("/api/ftx/log")).json())["total"] == 1
+    assert r.status == 201
+    r = await client.post("/api/ftx/log", json={**QSO, "call": "K1JT", "conn": "nonsense"}, headers=root.h)
+    assert r.status == 403                                                   # not an open page of this user
+    assert (await (await client.get("/api/ftx/log")).json())["total"] == 2
+    await close_all(root)
+
+
+async def test_what_the_log_has_worked_for_the_decode_colours(make_app, ftx):
+    client = await make_app()
+    root = await admin_user(client)
+    assert (await client.post("/api/ftx/log", json=QSO, headers=root.h)).status == 201
+    w = await (await client.get("/api/ftx/worked?mhz=14.074")).json()
+    assert w["band"] == "20m" and w["calls"] == ["K1ABC"] and w["calls_band"] == ["K1ABC"] and w["grids_band"] == ["FN42"]
+    assert w["countries"] and w["countries"] == w["countries_band"]
+    w = await (await client.get("/api/ftx/worked?mhz=7.074")).json()
+    assert w["band"] == "40m" and w["calls"] == ["K1ABC"] and w["calls_band"] == [] and w["grids_band"] == [] and w["countries_band"] == []
     await close_all(root)

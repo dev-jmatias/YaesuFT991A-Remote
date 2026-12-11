@@ -58,6 +58,26 @@ export function createToneMode(host, ctx) {
     },
   };
 }
+// Reverse (every layout, after Squelch and Tone; Jorge, 10 Dec 2026): on an FM repeater, listen on the repeater's input to check whether the
+// other station can be worked direct. Lit while reversed; pressing it again comes back. The radio does the arithmetic (see the driver's reverse).
+export function createReverse(host, ctx) {
+  if (!ctx.S.caps.controls.some((c) => c.name === "tone_mode") || !ctx.S.caps.features?.menu) return { update() {} };
+  const fmModes = ["FM", "FM-N", "DATA-FM", "C4FM"];
+  const w = el(`<div class="arow revrow" hidden><span class="alabel" title="Listen on the repeater's input frequency, to check whether the other station can be worked direct">Reverse</span>
+    <button class="led" type="button" aria-pressed="false">REV</button><span class="aval" data-v></span></div>`);
+  const b = w.querySelector("button"), v = w.querySelector("[data-v]");
+  b.onclick = () => { ctx.send("reverse", {}); };
+  host.append(w);
+  return {
+    update() {
+      const s = ctx.S.state, fm = fmModes.includes(s.mode), on = !!s.reverse_hz && s.reverse_hz === s.frequency;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+      w.hidden = !fm && !on;                                                       // (wide computers show it always, see remote.css)
+      b.disabled = !fm || ctx.S.user.role === "viewer";
+      v.textContent = on ? "on: repeater input" : fm ? "" : "FM only";
+    },
+  };
+}
 // A squelch slider on the Radio tab, shown where a squelch is used: FM, AM and C4FM modes and the AIR band (it is also in the Levels tab, always).
 export function createSquelch(host, ctx) {
   // one row per receiver the radio has: MAIN (state mode/band) and, on a dual-receiver radio, SUB (mode_b/band_b)
@@ -162,9 +182,13 @@ export function createFilters(host, ctx) {
     b.onclick = () => send(s.name, !ctx.S.state[keyOf(s.name)]);
     return b;
   }
+  // Phones and tablets: every row starts with a boxed label, like the on/off buttons beside it (from Radio Remote v185: Width, IF Shift,
+  // AGC, IPO/AMP...). A row with nothing to switch gets the same box, which does nothing when pressed. Wide screens keep the plain text
+  // label: both are in the page and the CSS shows one of them (@media max-width 1099px).
+  const labels = (s) => `<span class="alabel">${s.label}</span><button type="button" class="tog led lbl" tabindex="-1" aria-hidden="true">${s.label}</button>`;
   // the slider is "display: contents": its input and value take the 2nd and 3rd column of the row; the label only shows when it stands alone
   function slider(s, withLabel) {
-    const w = el(`<div class="slider" data-c="${s.name}">${withLabel ? `<span class="alabel">${s.label}</span>` : ""}<input type="range" min="${s.min}" max="${s.max}" step="${s.step}" aria-label="${s.label}"><span class="aval" data-v></span></div>`);
+    const w = el(`<div class="slider" data-c="${s.name}">${withLabel ? labels(s) : ""}<input type="range" min="${s.min}" max="${s.max}" step="${s.step}" aria-label="${s.label}"><span class="aval" data-v></span></div>`);
     const inp = w.querySelector("input"), v = w.querySelector("[data-v]");
     if (s.default !== undefined) { inp.value = s.default; v.textContent = fmt(s, s.default); }       // shown until the radio reports its own value
     inp.oninput = () => (v.textContent = fmt(s, +inp.value));
@@ -173,7 +197,7 @@ export function createFilters(host, ctx) {
     return w;
   }
   function select(s) {
-    const w = el(`<label class="sel" data-c="${s.name}"><span class="alabel">${s.label}</span><select></select></label>`);
+    const w = el(`<div class="sel" data-c="${s.name}">${labels(s)}<select aria-label="${s.label}"></select></div>`);
     const sel = w.querySelector("select");
     if (s.kind === "enum") sel.innerHTML = s.choices.map((x) => `<option>${x}</option>`).join("");
     sel.onchange = () => send(s.name, s.kind === "width" ? +sel.value : sel.value);

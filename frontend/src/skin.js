@@ -1,5 +1,5 @@
 // The look of the app: a named set of colour values (the CSS in style.css, html[data-skin=...]). Kept in this browser only.
-export const SKINS = [["slate", "Slate (default)"], ["yaesu", "Yaesu: dark body, blue display, red lamps"], ["ft710", "FT-710: dark body, amber display"]];
+export const SKINS = [["slate", "Slate (default)"], ["yaesu", "Blue"], ["ft710", "Orange"]];   // names shown in Settings > Look (the keys stay, so a saved choice keeps working)
 export const LINES = [["soft", "Soft"], ["normal", "Normal (default)"], ["bright", "Bright"]];
 const KEY = "rr.skin", LKEY = "rr.lines";
 

@@ -200,6 +200,7 @@ class AudioService:
         self.js8_feed: Callable[[bytes | None], None] | None = None   # JS8 (js8_engine.py): the same frames, played into the loopback JS8Call listens to (None while we transmit)
         self._stream = None                              # a live transmit audio source (js8_engine.py): .frame() -> 20 ms of 48 kHz audio or None, .gain
         self._stream_task: asyncio.Task | None = None
+        self.scope_feed: Callable[[bytes], None] | None = None   # the filter scale's audio rows (audio/scope.py, from Radio Remote): receive only, not while we transmit
         self._holds: set[str] = set()                    # who needs the radio's audio even when no browser listens (the FT8/FT4 and SSTV screens decode on the Pi)
         self.frames_in = self.frames_to_radio = 0
         self._relay = self._rx_track = None
@@ -547,6 +548,11 @@ class AudioService:
                             self.ftx_feed(raw_pcm)
                         except Exception:
                             log.exception("FT8/FT4 receive failed")
+                    if self.scope_feed is not None and not self._tx_gate_open and not self._keyed():
+                        try:
+                            self.scope_feed(raw_pcm)
+                        except Exception:
+                            log.exception("audio scope failed")
                     if self.sstv_feed is not None:                               # also while we transmit: the receiver sees the gap and ends the picture
                         try:
                             self.sstv_feed(raw_pcm if not self._tx_gate_open else None)

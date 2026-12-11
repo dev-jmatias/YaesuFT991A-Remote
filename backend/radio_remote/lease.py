@@ -3,7 +3,12 @@
 Control means: changing the radio, PTT, power, and sending mic audio. The holder is a *connection*
 (one browser tab), not just a user, so a second tab of the same person must take control explicitly.
 
-Transfer rules
+Control is always on (Jorge, 10 Dec 2026: "remove take control, control always permanent on all screens"): an operator or
+administrator connection that changes the radio simply takes the lease (claim, below), silently, with no request and no button.
+The lease still decides which page keeps the FT8 contact logic and the contact log, and it still never moves while another
+connection is transmitting: the transmit safeguards (one PTT owner, un-key on hand-over, disconnect, heartbeat, time limit) stay.
+
+Transfer rules (request / respond / release / force are kept for older pages and tools)
   * free lease           -> an operator/admin who asks (or connects first) gets it
   * same user, new device-> immediate hand-over (refused while transmitting)
   * different user       -> holder is asked; accept/deny; no answer in REQUEST_TIMEOUT_S = granted
@@ -125,6 +130,17 @@ class ControlLease:
         self._timer = asyncio.get_running_loop().call_later(self.timeout_s, lambda: asyncio.ensure_future(self._expire(conn)))
         self._publish()
         return "pending"
+
+    async def claim(self, conn: str, user: str, role: str) -> None:
+        """The connection acts on the radio: it takes control at once. Viewers never; and never from a connection that is transmitting
+        (its PTT must be released first, so one connection keys the radio at a time and nobody else's audio or commands cut in)."""
+        if self.holds(conn):
+            return
+        if role not in ("operator", "admin"):
+            raise LeaseError("this account can only listen")
+        if self.holder is not None and self.guard.keyed:
+            raise LeaseError(f"{self.holder.user} is transmitting; try again when they release PTT")
+        await self._grant(conn, user, "acted")
 
     async def _expire(self, conn: str) -> None:
         if self.pending and self.pending.conn == conn:

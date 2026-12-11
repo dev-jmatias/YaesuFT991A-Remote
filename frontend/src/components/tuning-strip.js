@@ -1,4 +1,4 @@
-import { buzz, el, fmtStep } from "../util.js";
+import { buzz, compactScreen, el, fmtStep } from "../util.js";
 
 const PX_PER_STEP = 9;     // finger travel per tuning step
 const FRICTION = 0.93;     // momentum decay per animation frame
@@ -32,7 +32,8 @@ export function createTuningStrip(host, ctx) {
   host.append(root);
   const cv = root.querySelector("[data-ruler]"), stepTxt = root.querySelector("[data-step]"), coarseBtn = root.querySelector("[data-coarse]");
   let acc = 0, last = null, lastT = 0, vel = 0, raf = 0, down = false, W = 0, H = 0;
-  const stepHz = () => ctx.ui.step * (ctx.ui.coarse ? 10 : 1);
+  // phones and tablets have no x10 switch (hidden by the CSS, as on Radio Remote): there the strip always moves by the tuning step
+  const stepHz = () => ctx.ui.step * (ctx.ui.coarse && !compactScreen() && !document.documentElement.dataset.remote ? 10 : 1);
 
   function size() {
     const dpr = window.devicePixelRatio || 1;

@@ -15,8 +15,7 @@ from .. import controls
 from ..bands import band_for
 from ..base import Capabilities, RadioDriver, RadioError
 from ..cat import frame
-from ..cat import ft991a_controls as fc
-from ..cat.proto import proto_for
+from ..cat.proto import calibrate_meters, proto_for
 from ..cat.client import (PRIO_METER, PRIO_POLL, PRIO_PTT, PRIO_USER, CatClient, CatError, CatRejected,
                           CatTimeout)
 from ..cat.transport import SerialTransport, Transport, scan_ports
@@ -301,6 +300,8 @@ class YaesuCatDriver(RadioDriver):
         # BENCH-FOUND on a friend's FT-991A: in memory mode its IF answer carries the channel number but still the VFO's frequency (MC009 and MC001 both answered
         # 14.236000), so the page kept showing the VFO frequency. While the radio is in memory mode and only repeats the VFO frequency we last saw, the stored
         # frequency and mode of that channel (read from the radio's own memory list) are shown instead. A frequency that differs from the VFO's is trusted as before.
+        if f.startswith("RM"):                                                  # the FT-991A's power meter in watts (proto.PO_CURVES)
+            fields = calibrate_meters(self.MODEL, fields, getattr(getattr(self.proto, "m", None), "power_max", 100))
         if self.caps.has("vfo_select"):
             fields = self._present_vfos(f, fields)
         mic_keys = fields.keys() & {"mic_ssb", "mic_am", "mic_fm", "mic_data"}
@@ -402,6 +403,36 @@ class YaesuCatDriver(RadioDriver):
     async def _delayed_reread(self, reads: list[str], delay: float) -> None:
         await asyncio.sleep(delay)
         await self._reread(reads)
+
+    # Reverse (Jorge, 10 Dec 2026: "a reverse button, because when we are on repeater frequency we sometimes need to check if the contacted
+    # person can be contacted direct"): listen on the repeater's input. The FT-991A's CAT has no REV command, so this does what the
+    # radio's REV does: the VFO goes to the transmit frequency (its frequency +/- the band's repeater offset, menus 080..083) and the shift
+    # turns the other way, so transmitting still goes out on the repeater's output. Pressing it again comes back the same way.
+    RPT_OFFSET_MENU = ((28_000_000, 29_700_000, "080"), (50_000_000, 54_000_000, "081"), (144_000_000, 148_000_000, "082"), (430_000_000, 450_000_000, "083"))
+
+    async def reverse(self) -> dict:
+        c = self._need_client()
+        if self.state.get("mode") not in ("FM", "FM-N", "DATA-FM", "C4FM"):
+            raise RadioError("Reverse works in FM, on a repeater frequency")
+        hz = self.state.get("frequency") or 0
+        addr = next((a for lo, hi, a in self.RPT_OFFSET_MENU if lo <= hz < hi), None)
+        if addr is None:
+            raise RadioError("this band has no repeater shift (10m, 6m, 2m and 70cm have)")
+        ans = await self._guard_cat(c.request("OS0;"))
+        shift = frame.SHIFTS.get(ans[3]) if isinstance(ans, str) and len(ans) == 5 and ans.startswith("OS0") else None
+        if shift not in ("plus", "minus"):
+            raise RadioError("no repeater shift is set (simplex): nothing to reverse")
+        raw = await self.menu_read(addr)
+        if not raw.isdigit():
+            raise RadioError(f"unexpected repeater offset {raw!r}")
+        off = int(raw) * 1000
+        new = hz + off if shift == "plus" else hz - off
+        back = self.state.get("reverse_hz") == hz                   # pressed again: coming back to the repeater's output
+        await self.set_frequency(new)
+        await self._guard_cat(c.send(frame.shift_set("minus" if shift == "plus" else "plus")))
+        self._update(reverse_hz=None if back else new)
+        log.warning("reverse %s: %d -> %d Hz (offset %d Hz, shift was %s)", "off" if back else "on", hz, new, off, shift)
+        return {"on": not back, "hz": new, "offset_hz": off}
 
     async def set_split(self, on: bool) -> None:
         """Split = receive on A, transmit on B. FT3; = TX on VFO B, FT2; = TX on VFO A (bench-verified); read FT; -> FT1;/FT0;."""

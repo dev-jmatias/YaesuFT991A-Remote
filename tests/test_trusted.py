@@ -43,7 +43,7 @@ async def test_untrusted_request_still_asks_but_trusted_takes_over_at_once(make_
     taken = await recv_until(ws_root, lambda m: m["t"] == "lease_taken")      # sent right after the lease update
     assert taken["by"] == "bob"                                  # the previous holder is told who took over
     assert (await bob.cmd(ws_bob, 5, type="set_frequency", hz=7_100_000))["ok"]
-    assert (await root.cmd(ws_root, 6, type="set_frequency", hz=7_050_000))["ok"] is False
+    assert (await root.cmd(ws_root, 6, type="set_frequency", hz=7_050_000))["ok"]          # control is always on: root takes it back by acting
     await close_all(bob, root)
 
 

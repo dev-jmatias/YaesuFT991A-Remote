@@ -3,7 +3,7 @@ import { createAudioPanel } from "../audio.js";
 import { createVfoPanels } from "../components/vfo-panels.js";
 import { createVfoB } from "../components/vfo-b.js";
 import { createTuningStrip } from "../components/tuning-strip.js";
-import { createDgHint, createFilters, createLevels, createSquelch, createToneMode, createTuneButton } from "../components/controls.js";
+import { createDgHint, createFilters, createLevels, createReverse, createSquelch, createToneMode, createTuneButton } from "../components/controls.js";
 import { createScanButton } from "../components/scan.js";
 import { createEqButtons, createEqualizer } from "../components/equalizer.js";
 import { createRecBar } from "../components/recordings.js";
@@ -15,9 +15,12 @@ import { createCw } from "../components/cw.js";
 import { createRtty } from "../components/rtty.js";
 import { createMenu } from "../components/menu.js";
 import { createJs8 } from "../components/js8.js";
+import { helpTips } from "../components/helptip.js";
+import { bandOfMhz, createClusterView, createLiveMap, createSpots, ensureLeaflet } from "../components/livemap.js";
 import { createMemoryButtons } from "../components/memories.js";
 import { createTuner } from "../tuner.js";
 import { el, fmtStep, pref } from "../util.js";
+import { placePop, popCloser } from "../components/ddselect.js";
 import { openSheet } from "./admin.js";
 
 // top-bar icons (phones show these instead of the words)
@@ -36,13 +39,25 @@ const TI = {
 const TABS = [["radio", "Radio"], ["filters", "Filters"], ["audio", "Audio & Levels"]];
 const DIGITAL = { freedv: ["FreeDV", "freedvActive"], ftx: ["FT8/FT4", "ftxActive"], sstv: ["SSTV", "sstvActive"], cw: ["CW", "cwActive"], rtty: ["RTTY", "rttyActive"], js8: ["JS8", "js8Active"] };      // screen -> label, and the hook of its component that retunes the radio on entering / leaving
 
+// Phones and tablets (narrower than 1100 px): the page of Radio Remote's remote.html (its look and layout, carried over Dec 2026). main.js sets
+// <html data-remote="phone"> (narrower than 700 px, or short) or "tablet"; a change between the two rebuilds the page, a change across
+// 1100 px reloads it. Tabs: Radio, Digital (kept on every screen, Jorge 9 Dec 2026: all of the digital screens, with their switch at the
+// top; on tablets each digital screen is a bar button of its own, Jorge 10 Dec 2026) and Settings, which holds Filters, Audio & Levels and the top bar's buttons (Awake, Full, Help, Admin, Account, Sign out).
+// The radio's menu is on the wide page.
+
+const isDesk = () => document.documentElement.hasAttribute("data-desk");
+
 export function renderRadio(root, { onLogout, onAuthLost }) {
+  const remote = !!document.documentElement.dataset.remote;
+  const remoteWide = () => remote && document.documentElement.dataset.remote === "tablet";
   const S = { state: {}, caps: null, user: null, safety: {}, ui: { steps: [100, 1000, 10000] }, audio: null, conn: "",
               lease: { holder: null, pending: null } };
   // pttLock: "lock PTT" switch (this device only, remembered): blocks the PTT button and TUNE so a stray touch cannot transmit
   let savedLock = false;
   try { savedLock = localStorage.getItem("rr.pttLock") === "1"; } catch { /* storage blocked: unlocked */ }
   const ui = { step: 1000, tab: "radio", dig: "", coarse: false, pttLock: savedLock };
+  // wide computers: the live map (Radio screen, right-hand column) and the DX Cluster list; built once, kept across rebuilds of the page
+  const live = { spots: null, mapEl: null, map: null, mapP: null, dxEl: null, dx: null };
   let parts = [], audio = null, abort = null, wake = null;
   const view = el(`<div class="app" data-tab="radio">
       <header class="topbar">
@@ -71,6 +86,7 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
   root.innerHTML = "";
   root.append(view);
   const $ = (id) => view.querySelector("#" + id);
+  const topbar = view.querySelector("header.topbar");                  // kept: the phones and tablets page moves it into its Settings tab
 
   const toast = (m) => { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 3500); };
   const send = (t, a) => sock.send(t, a).catch((e) => { toast(e.message); });
@@ -121,6 +137,15 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     d.title = d.ariaLabel = up ? "Radio online" : s.connected === false ? "Radio offline" : "Connecting…";
     $("offline").hidden = s.connected !== false;
     $("poweron").hidden = !(S.caps?.features.power_on_cat && S.user?.role === "admin");
+    const pw = view.querySelector(".radiobar [data-aud=power]");
+    if (pw) {
+      const f = S.caps?.features || {}, admin = S.user?.role === "admin";
+      const can = admin && (up ? f.power_off_cat : f.power_on_cat);
+      pw.classList.toggle("on", up); pw.setAttribute("aria-pressed", String(up)); pw.disabled = !can || !!s.tx;
+      pw.title = !admin ? "Power: administrators only" : up ? (f.power_off_cat ? "Radio on. Tap to switch it off (standby)." : "Radio on (this radio cannot be switched off from here)")
+        : s.connected === false ? (f.power_on_cat ? "Radio off or not answering. Tap to switch it on." : "Radio off (this radio cannot be switched on from here)") : "Connecting…";
+      pw.setAttribute("aria-label", up ? "Power: on" : "Power: off");
+    }
     view.classList.toggle("is-tx", !!s.tx);
     view.classList.toggle("is-offline", s.connected === false);
     for (const b of view.querySelectorAll("[data-m]")) b.classList.toggle("active", b.dataset.m === s.mode);
@@ -164,46 +189,16 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
   }
 
   // ---- control lease: many can watch, one controls
-  const hasControl = () => !!S.lease.holder && S.lease.holder.conn === S.conn;
 
+  // Control is always on (Jorge, 10 Dec 2026: "remove take control, control always permanent on all screens"): no Take / Request /
+  // Release control buttons. The server hands control to whichever operator page acts (never while another page is transmitting);
+  // only a listen-only account sees a line saying so.
   function paintLease() {
-    if (!S.user) return;
-    const l = S.lease, mine = hasControl(), role = S.user.role, bar = $("ctlbar");
-    view.classList.toggle("no-control", !mine);
-    let html, cls = "ctlbar";
-    if (role === "viewer") { html = `<span>Listen-only account: you can watch but not control.</span>`; cls += " watch"; }
-    else if (mine) {
-      html = `<span><b>You have control.</b>${l.pending ? ` ${l.pending.user} has asked for it.` : ""}</span><button data-a="release">Release</button>`;
-      cls += " mine";
-    } else if (!l.holder) html = `<span>Nobody has control.</span><button class="active" data-a="request">Take control</button>`;
-    else {
-      const wait = l.pending && l.pending.conn === S.conn;
-      html = `<span><b>${l.holder.user}</b> has control. You are watching.</span>`
-        + `<button data-a="request" ${wait ? "disabled" : ""}>${wait ? "Request sent…" : (S.user.trusted ? "Take control now" : "Request control")}</button>`
-        + (role === "admin" ? `<button data-a="force" class="danger" title="Take control now (un-keys the transmitter)">Force</button>` : "");
-      cls += " watch";
-    }
-    if (bar.dataset.sig !== html + cls) {
-      bar.dataset.sig = html + cls; bar.className = cls; bar.innerHTML = html;
-      bar.querySelector('[data-a="request"]')?.addEventListener("click", async () => {
-        try { const r = await sock.send("request_control"); toast(r === "pending" ? "Request sent. The holder has 10 s to answer." : "You have control."); } catch (e) { toast(e.message); }
-      });
-      bar.querySelector('[data-a="release"]')?.addEventListener("click", () => send("release_control"));
-      bar.querySelector('[data-a="force"]')?.addEventListener("click", () => confirm("Take control from " + l.holder.user + " now?") && send("force_control"));
-    }
-  }
-
-  let lreqTimer = 0;
-  function showLeaseRequest(from, timeoutS) {
-    const d = $("lreq");
-    d.hidden = false;
-    d.innerHTML = `<div><b>${from}</b> wants control of the radio.<div class="dim" id="lcount"></div></div>
-      <div class="row"><button class="active" data-r="1">Hand over</button><button data-r="0">Keep control</button></div>`;
-    let left = timeoutS;
-    const tick = () => { const c = d.querySelector("#lcount"); if (c) c.textContent = `Control passes automatically in ${left} s if you do not answer.`; if (left-- <= 0) hide(); };
-    const hide = () => { clearInterval(lreqTimer); d.hidden = true; };
-    clearInterval(lreqTimer); tick(); lreqTimer = setInterval(tick, 1000);
-    d.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { send("respond_control", { accept: b.dataset.r === "1" }); hide(); }));
+    const role = S.user.role, bar = $("ctlbar");
+    view.classList.toggle("no-control", role === "viewer");
+    const html = role === "viewer" ? `<span>Listen-only account: you can watch but not control.</span>` : "";
+    bar.hidden = !html;
+    if (bar.dataset.sig !== html) { bar.dataset.sig = html; bar.className = "ctlbar watch"; bar.innerHTML = html; }
   }
 
   // A labelled group of controls inside a pane (small grey caps label, like a hardware panel section)
@@ -217,6 +212,76 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     const p = el(`<section class="card pane ${cls}" data-pane="${name}">${title ? `<h2>${title}</h2>` : ""}</section>`);
     $("layout").append(p);
     return p;
+  }
+
+  // Radio Remote's VFO tools (phones and tablets): one frequency box with Set A / Set B
+  // (FTDX101: Main / Sub), the FT-991A's A/B swap key, and no separate Set frequency form.
+  function qthVfoTools(c) {
+    // One frequency box in the VFO tools row with Set A / Set B (FTDX101: Set Main / Set Sub) beside it, instead of separate forms
+    const ctl = view.querySelector(".vfob-ctl");
+    if (ctl) {
+      const dualRx = !!c.features.dual_receiver, hasB = !!c.features.vfo_b;
+      const [la, lb] = dualRx ? ["Main", "Sub"] : ["A", "B"];
+      // FTDX101 (MAIN / SUB): short "Main" / "Sub" buttons and a wider frequency box
+      const set = (l) => (dualRx ? l : `Set ${l}`);
+      const f = el(`<form class="row setab${dualRx ? " dualrx" : ""}"><input inputmode="decimal" placeholder="MHz" aria-label="Frequency in MHz (14.195) or Hz (14195000)">
+        <button type="submit" class="led" data-v="A" title="Set ${dualRx ? "the MAIN receiver" : "VFO A"} to this frequency">${set(la)}</button>${hasB ? `<button type="submit" class="led" data-v="B" title="Set ${dualRx ? "the SUB receiver" : "VFO B"} to this frequency">${set(lb)}</button>` : ""}</form>`);
+      f.onsubmit = (e) => {
+        e.preventDefault();
+        const inp = f.querySelector("input"), v = parseFloat(inp.value.replace(",", "."));
+        const hz = v >= 100000 ? Math.round(v) : Math.round(v * 1e6);       // 14195000 = Hz, 14.195 = MHz
+        if (v > 0) { if (e.submitter?.dataset.v === "B") send("set_frequency", { hz, vfo: "B" }); else tuner.set(hz); }
+        inp.value = "";
+      };
+      ctl.querySelector("[data-form]")?.remove();                         // the old "B MHz / Set B" box
+      // FT-991A: one A/B button like the radio's A/B key: each press swaps VFO A and VFO B (frequency and mode), CAT "SV;".
+      // It replaces A→B, B→A and A↔B (that one did the same swap).
+      const a2b = ctl.querySelector("[data-op=a_to_b]"), b2a = ctl.querySelector("[data-op=b_to_a]"), swap = ctl.querySelector("[data-op=swap]");
+      if (!dualRx && a2b && b2a) {
+        const ab = el(`<button class="led txab" type="button" title="A/B: swap VFO A and VFO B (frequency and mode), like the radio's A/B key">A/B</button>`);
+        ab.onclick = () => { send("vfo", { op: "swap" }); ab.classList.add("on"); setTimeout(() => ab.classList.remove("on"), 450); };
+        a2b.before(ab); a2b.hidden = true; b2a.hidden = true;
+        if (swap) swap.hidden = true;
+      }
+      ctl.append(f);
+      view.querySelector("#ff")?.remove(); view.querySelector("#fsub")?.remove();
+    }
+  }
+
+  // The remote page on a phone: Band and Mode as two drop-down lists on one line with the frequency box and Set, in place of the rows of
+  // band and mode buttons. Squelch, Tone and the DG-ID hint (shown in some modes) stay, under that line.
+  function compactBandMode(vfo, bands, bandBox, modeBox, modeRow) {
+    const c = S.caps;
+    // r6: Band and Mode as two buttons of the same size, each with its title on top; tapping one opens its list right under it, as wide as the button
+    const host = block(vfo, "", "remote-bmf");
+    const dd = (key, title, items, cmd, arg) => {
+      const w = el(`<div class="remote-dd remote-dd-${key}"><span class="blabel">${title}</span><button type="button" class="led remote-ddbtn" aria-haspopup="listbox" aria-expanded="false" aria-label="${title}">-</button>
+        <div class="remote-pop" role="listbox" aria-label="${title}" hidden>${items.map((x) => `<button type="button" role="option" data-v="${x}">${x}</button>`).join("")}</div></div>`);
+      const btn = w.querySelector(".remote-ddbtn"), pop = w.querySelector(".remote-pop");
+      const open = (on) => { pop.hidden = !on; btn.setAttribute("aria-expanded", String(on)); w.classList.toggle("open", on); if (on) placePop(btn, pop); };
+      popCloser(btn, pop, () => open(false), ctx.signal);
+      btn.onclick = (e) => { e.stopPropagation(); const on = pop.hidden; host.querySelectorAll(".remote-dd.open").forEach((o) => o !== w && o.querySelector(".remote-ddbtn").click()); open(on); };
+      pop.onclick = (e) => { const b = e.target.closest("[data-v]"); if (!b) return; e.stopPropagation(); open(false); send(cmd, { [arg]: b.dataset.v }); };
+      document.addEventListener("click", (e) => { if (!w.contains(e.target)) open(false); }, { signal: ctx.signal });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") open(false); }, { signal: ctx.signal });
+      return { w, set(v) { btn.textContent = v || "-"; pop.querySelectorAll("[data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === v)); } };
+    };
+    const band = dd("band", "Band", bands, "set_band", "band");
+    const mode = dd("mode", "Mode", c.modes, "set_mode", "mode");
+    const line = el(`<div class="row remote-bmf-row"></div>`);
+    line.append(band.w, mode.w);
+    host.append(line);
+    bandBox.closest(".block").before(host.closest(".block"));             // where the band block was
+    // Squelch, Tone and REV on one line of fixed height under it (REV inline: Jorge, 10 Dec 2026) (reserved even when empty, so FM does not push the page down), the DG-ID hint after
+    const sqLine = el(`<div class="sqltone remote-sq"></div>`);
+    host.append(sqLine);
+    for (const x of [...modeBox.children].filter((x) => x !== modeRow)) (x.matches(".sqlrow, .tonerow, .revrow") ? sqLine : host).append(x);
+    bandBox.closest(".block").hidden = true;
+    modeBox.closest(".block").hidden = true;
+    parts.push({ update() {
+      band.set(bands.includes(S.state.band) ? S.state.band : "");
+      if (S.state.mode) mode.set(S.state.mode);
+    } });
   }
 
   function build() {
@@ -241,6 +306,24 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     const toolRow = el(`<div class="toolrow"></div>`);
     vfo.append(toolRow);
     if (c.features.vfo_b) parts.push(createVfoB(block(toolRow, "VFO tools"), ctx));
+    if (remote) {                                                      // speaker, microphone and power in the radio's top line
+      view.querySelector(".radiobar > .audbtns")?.remove();                 // from the previous build (a reconnect rebuilds the page)
+      const ab = vfo.querySelector(".audbtns");
+      if (ab) {
+        // power switch beside the speaker and mic: on (teal) = radio on; tap to switch it off (asks first) or to wake it from standby
+        const pw = el(`<button class="aud pwr" data-aud="power" aria-pressed="false">${TI.power}</button>`);
+        pw.onclick = () => {
+          const name = S.caps?.model?.name || "radio";
+          if (S.state.connected === true) {
+            if (confirm(`Switch the ${name} OFF (standby)?`)) send("power_off", { confirm: true });
+          } else {
+            sock.send("power_on").then(() => toast(`Power-on sent. The ${name} needs a few seconds to start.`)).catch((e) => toast(e.message));
+          }
+        };
+        ab.append(pw);
+        $("ctlbar").before(ab);
+      }
+    }
 
     const stepBox = block(toolRow, "Tuning step", "tuning");
     const stepRow = el(`<div class="row steprow"><button class="led" id="dn" aria-label="Step down">&minus;</button><select id="stepsel" aria-label="Tuning step"></select><button class="led" id="up" aria-label="Step up">+</button></div>`);
@@ -258,6 +341,7 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     parts.push(createScanButton(stepRow, ctx));                       // SCAN / Stop scan beside TUNE
     parts.push(createMemoryButtons(stepRow, ctx));                    // Memories / Back to VFO beside TUNE
     parts.push(createEqButtons(stepRow, ctx));                        // RX EQ / TX EQ on-off after Memories (settings: Audio tab)
+    if (remote) toolRow.prepend(stepBox.closest(".block"));            // phones and tablets: the tuning step first, under the dial strip, then the VFO tools
 
     const bandBox = block(vfo, "Band select");
     const bands = c.bands.filter((b) => (b !== "2m" || c.features.vhf) && (b !== "70cm" || c.features.uhf));
@@ -292,9 +376,25 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     parts.push(createDgHint(modeBox, ctx));
     parts.push(createSquelch(modeBox, ctx));
     parts.push(createToneMode(modeBox, ctx));
+    parts.push(createReverse(modeBox, ctx));
 
     // Recorder (under Mode): REC / Play / Send (voice keyer) / the last five recordings
     if (S.audio?.available && S.state.rec) parts.push(createRecBar(block(vfo, "Recorder"), ctx));
+    if (remote) {                                                      // phones and tablets: Band and Mode as two lists, VFO tools as on Radio Remote
+      compactBandMode(vfo, bands, bandBox, modeBox, modeRow);
+      qthVfoTools(c);
+      const mem = view.querySelector("[data-mem]");
+      if (mem) mem.textContent = "Mem";
+    }
+    if (remoteWide()) {                                                // tablets: the display and dial strip in one group, the controls in another
+      const main = el(`<div class="rt-main"></div>`), side = el(`<div class="rt-side"></div>`);      // (remote.css: one column in portrait, side by side in landscape)
+      const kids = [...vfo.children];
+      main.append(...kids.filter((k) => k.matches(".vfopanels, .wf-space, .strip")));
+      side.append(...kids.filter((k) => !k.matches(".vfopanels, .wf-space, .strip")));
+      vfo.append(main, side);
+      for (const b of side.querySelectorAll(".toolrow > .block:not(.tuning)")) b.classList.add("remote-vfot");
+      for (const b of side.querySelectorAll(":scope > .block")) if (b.querySelector(":scope > .blabel")?.textContent.trim() === "Recorder") b.classList.add("remote-rec");
+    }
 
 
     // PTT
@@ -324,8 +424,8 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     const rtOk = !!S.audio?.rtty?.available;
     const j8Ok = !!S.audio?.js8?.available;
     const screens = [fdOk && "freedv", fxOk && "ftx", svOk && "sstv", cwOk && "cw", rtOk && "rtty", j8Ok && "js8"].filter(Boolean);
-    const tabs = [...TABS];
-    const menuOk = !!S.caps?.features?.menu;
+    const tabs = remote ? TABS.filter(([k]) => k === "radio") : [...TABS];     // phones and tablets: Radio, Digital and Settings (Filters, Audio & Levels inside it)
+    const menuOk = !!S.caps?.features?.menu;                           // the radio's menu: a tab on the old wide page, an entry in Settings on the remote layout
     $("layout").classList.toggle("has-fd", fdOk);
     if (fdOk) parts.push(createFreeDV(pane("freedv", ""), ctx));
     if (fxOk) parts.push(createFtx(pane("ftx", ""), ctx));
@@ -333,30 +433,132 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     if (cwOk) parts.push(createCw(pane("cw", ""), ctx));
     if (rtOk) parts.push(createRtty(pane("rtty", ""), ctx));
     if (j8Ok) parts.push(createJs8(pane("js8", ""), ctx));
+    helpTips(view);                                                   // the digital screens' help text behind (i) keys
     if (menuOk) parts.push(createMenu(pane("menu", ""), ctx));
     const sw = screens.length ? pane("digsw", "", "digsw") : null;
-    if (screens.length) tabs.push(["digital", "Digital"]);
-    if (menuOk) tabs.push(["menu", "Menu"]);
+    if (screens.length) tabs.push(["digital", "Digital"]);            // the Digital tab (phones; hidden on tablets and computers, see go)
+    // tablets (Jorge, 10 Dec 2026: "on tablets move the digital tabs for the botton nav bar, removing single digital tab"): each digital
+    // screen is a button of its own in the bottom bar, between Radio and Settings; go() shows them only on a tablet that is not the desktop
+    if (remote) for (const k of screens) tabs.push(["dig:" + k, DIGITAL[k][0]]);
+    // wide computers (Jorge, 10 Dec 2026: "also make a tab for dx cluster"): the DX cluster's spots in the right-hand column
+    // (Jorge, 10 Dec 2026: "move dxcluster tab to between radio and freedv")
+    if (remote) tabs.splice(tabs.findIndex(([k]) => k === "radio") + 1, 0, ["dig:dx", "DX Cluster"]);
+    if (remote) {                                                       // phones and tablets: the top bar's buttons live in a Settings tab
+      const sp = pane("settings", "", "remote-settings");
+      const SUBS = [["general", "General"], ["filters", "Filters"], ["audio", "Audio & Levels"]];
+      const sw = el(`<div class="row remote-subs" role="group" aria-label="Settings section"></div>`);
+      const pick = (k) => {
+        ui.sub = k; view.dataset.sub = k;
+        sw.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.s === k));
+      };
+      for (const [k, label] of SUBS) { const b = el(`<button type="button" data-s="${k}">${label}</button>`); b.onclick = () => { pick(k); if (ui.tab !== "settings") go("settings"); }; sw.append(b); }
+      if (menuOk) {                                                     // the radio's menu (EX settings): opened from Settings, Back returns here
+        const b = el(`<button type="button" data-s="menu" title="The radio's menu">Radio menu</button>`);
+        sw.append(b);
+        // the menu page keeps the Settings section switch on top (Radio menu lit; remote.css shows the Settings pane there with only the
+        // switch) and has a "Radio menu" title like "Filters & DSP": as Radio Remote's Settings sections (Jorge, 10 Dec 2026), in place of
+        // a "Back to Settings" button
+        b.onclick = () => { ui.sub = "menu"; view.dataset.sub = "menu"; sw.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b)); go("menu"); };
+        view.querySelector('[data-pane=menu]')?.prepend(el(`<h2>Radio menu</h2>`));
+      }
+      // wide computers: Settings is a pop-up window; Close (or Esc, or a click beside it) goes back
+      const closeSet = () => { const [t, d] = ui.back || ["radio", ""]; ui.go?.(t, d); };
+      const xb = el(`<button type="button" class="led setclose" title="Close Settings (Esc)">Close</button>`);
+      xb.onclick = () => { closeSet(); };
+      sw.append(xb);
+      if (!view.querySelector(".setback")) view.append(el(`<div class="setback" aria-hidden="true"></div>`));
+      view.querySelector(".setback").onclick = () => { closeSet(); };
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && view.dataset.modal && !document.querySelector("dialog[open], .sheet:not([hidden])")) closeSet(); }, { signal: ctx.signal });
+      sp.append(sw, topbar);
+      $("layout").prepend(sp);                                           // the Settings sections come first in the page, so Filters / Audio & Levels sit under the switch
+      pick(ui.tab === "menu" ? "menu" : ui.sub && ui.sub !== "menu" ? ui.sub : "general");
+      tabs.push(["settings", "Settings"]);
+    }
+    if (menuOk) tabs.push(["menu", "Menu"]);                         // on the remote layout its tab button is hidden (see .tabs below); Settings opens it
     if (!screens.includes(ui.dig)) ui.dig = screens.includes(pref.get("digital", "")) ? pref.get("digital", "") : screens[0] || "";
-    if (!tabs.some(([k]) => k === ui.tab)) ui.tab = "radio";
+    if (!tabs.some(([k]) => k === ui.tab || (ui.tab === "digital" && k.startsWith("dig:")))) ui.tab = "radio";
 
     // Tab bar. A screen is a tab, or (Digital) one of the digital screens; entering and leaving a digital screen retunes the radio: the old screen puts things back before the new one takes over.
     const nav = view.querySelector(".tabs");
     const screenOf = (tab, dig) => (tab === "digital" ? dig : tab);
+    const radioBands = () => { const b = bandOfMhz((S.state.frequency || 0) / 1e6); return b ? [b] : []; };
+    // a click on a spot (map or list): the radio to its frequency, and to its mode when the spot names one this radio has
+    const onSpot = (sp) => {
+      if (S.user.role === "viewer") { toast("Viewers cannot tune the radio"); return; }
+      const m = sp.mode === "CW" ? "CW-U" : sp.mode === "SSB" ? (sp.mhz < 10 ? "LSB" : "USB") : ["FT8", "FT4", "RTTY", "PSK", "JS8"].includes(sp.mode) ? "DATA-U" : "";
+      send("set_frequency", { hz: Math.round(sp.mhz * 1e6) });
+      if (m && (S.caps.modes || []).includes(m) && S.state.mode !== m) send("set_mode", { mode: m });
+      toast(`${sp.dx}: ${sp.mhz} MHz${m ? " " + m : ""}`);
+    };
+    const liveShow = (mapOn, dxOn) => {
+      live.spots ??= createSpots();
+      const idle = view.querySelector("[data-pane=digidle]"), dxp = view.querySelector("[data-pane=dxc]");
+      if (mapOn && idle) {
+        if (!live.mapEl) {
+          live.mapEl = el(`<div class="lmwrap"><div class="lm-bar"></div><div class="lm-box"></div></div>`);
+          live.mapP = ensureLeaflet().then(() => {
+            live.map = createLiveMap(live.mapEl.querySelector(".lm-bar"), live.mapEl.querySelector(".lm-box"), { spots: live.spots, radioBands, onSpot });
+          }).catch((e) => { live.mapEl.querySelector(".lm-box").textContent = e.message; });
+        }
+        if (live.mapEl.parentElement !== idle) idle.replaceChildren(live.mapEl);
+        live.mapP.then(() => { if (view.dataset.tab === "radio" && !view.dataset.side) { live.map?.show(); live.map?.invalidate(); } });
+      } else live.map?.hide();
+      if (dxOn && dxp) {
+        if (!live.dxEl) {
+          live.dxEl = el(`<div class="dxwrap"></div>`); live.dx = createClusterView(live.dxEl, { spots: live.spots, radioBands, onSpot });
+          // own / custom cluster (Jorge, 10 Dec 2026): admins open its settings from here (Admin > Config > DX cluster)
+          if (S.user.role === "admin") {
+            const gear = el(`<button type="button" class="led dx-settings" title="Cluster server, login callsign and commands">Cluster settings</button>`);
+            gear.onclick = () => { openSheet(root, { user: S.user, tab: "config", sock }); setTimeout(() => document.getElementById("cfg-dx")?.scrollIntoView({ block: "center" }), 600); };
+            (live.dxEl.querySelector(".dx-bar") || live.dxEl).append(gear);
+          }
+        }
+        if (live.dxEl.parentElement !== dxp) dxp.replaceChildren(live.dxEl);
+        live.dx.show();
+      } else live.dx?.hide();
+    };
     const go = (tab, dig = ui.dig) => {
-      const from = screenOf(ui.tab, ui.dig), to = screenOf(tab, dig);
+      // wide computers: Settings is a pop-up over the screen it was opened from, so opening it leaves that screen as it is (no retune,
+      // the digital mode keeps its state) and closing it counts as leaving that screen, not Settings
+      const wideNow = isDesk() && document.documentElement.hasAttribute("data-desk2"), pop = (t) => t === "settings" || t === "menu";
+      const under = wideNow && pop(ui.tab) && ui.back ? ui.back : [ui.tab, ui.dig];
+      const from = screenOf(under[0], under[1]), to = wideNow && pop(tab) ? from : screenOf(tab, dig);
       // Leaving a digital screen for another digital one switches the old mode off (they share the radio and the audio). Leaving it for the Radio tab or the Menu does not: a running mode
       // keeps running and the operator switches it off on its own screen.
       if (from !== to) ui.hooks = (ui.hooks || Promise.resolve()).then(async () => {
         const kept = await ctx[DIGITAL[from]?.[1]]?.(false, !DIGITAL[to]);
+        // a mode left running from the Radio tab (say FT8, then Radio, then JS8) is switched off too: two modes on at once share the
+        // radio's audio and the first one decodes nothing (seen on the Pi, 10 Dec 2026). For a mode that is not running this does nothing.
+        if (DIGITAL[to]) for (const k of Object.keys(DIGITAL)) if (k !== from && k !== to) await ctx[DIGITAL[k][1]]?.(false);
         await ctx[DIGITAL[to]?.[1]]?.(true);
         if (kept && !DIGITAL[to]) toast(`${DIGITAL[from][0]} is still running. Switch it off on its own screen when you are done.`);
       });
       ui.tab = tab; ui.dig = dig;
-      if (dig) pref.set("digital", dig);
-      view.dataset.tab = tab; view.dataset.dig = dig;
-      nav.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x.dataset.t === tab));
-      view.querySelectorAll(".digsw button, .digbar button").forEach((x) => x.classList.toggle("active", x.dataset.d === dig));
+      if (dig && DIGITAL[dig]) pref.set("digital", dig);
+      // computers: no Digital tab. The digital switch sits at the top of the Radio tab; picking a screen shows it in the radio's place
+      // (the same as entering the Digital tab, with the same retune) and "Radio" in the switch, or the Radio tab, comes back.
+      const desk = isDesk();
+      const two = desk && document.documentElement.hasAttribute("data-desk2");      // wide computers: radio left, digital screen right
+      // wide computers (data-desk2, Jorge 10 Dec 2026: "the screen for the 991a ... and a screen for the digital modes at the right"):
+      // the radio stays on the left whatever the screen; a digital screen opens in the right-hand column (data-side), not in the radio's place
+      view.dataset.tab = two && tab === "digital" ? "radio" : tab; view.dataset.dig = dig;
+      view.dataset.side = two && tab === "digital" ? dig : "";
+      if (remote && tab === "settings" && ui.sub === "menu") view.querySelector('.remote-subs [data-s="general"]')?.click();   // left the Radio menu by the Settings tab
+      // tablets, and wide computers (Jorge, 10 Dec 2026: "digital tabbs to the bottom nav bar"): one bar button per digital screen
+      const tabNav = document.documentElement.dataset.remote === "tablet" && (!desk || two);
+      view.classList.toggle("tabnav", tabNav);
+      nav.querySelectorAll("button").forEach((x) => {
+        if (x.dataset.t === "digital") x.hidden = desk || tabNav;
+        if (x.dataset.t.startsWith("dig:")) x.hidden = !tabNav;
+        if (x.dataset.t === "dig:dx") x.hidden = !two;                    // the DX Cluster key: wide computers only
+        x.classList.toggle("active", x.dataset.t === tab || (tab === "digital" && x.dataset.t === `dig:${dig}`) || (remote && tab === "menu" && x.dataset.t === "settings") || (desk && !two && tab === "digital" && x.dataset.t === "radio"));
+      });
+      // wide computers: Settings (and the radio's menu) open as a pop-up window over the page (Jorge, 10 Dec 2026: "on settings, make it
+      // like a pop up modal, because it is too large on desktop mode"); closing it goes back to the screen it was opened from
+      if (tab !== "settings" && tab !== "menu") ui.back = [tab, dig];
+      view.dataset.modal = two && (tab === "settings" || tab === "menu") ? "settings" : "";
+      liveShow(two && view.dataset.tab === "radio" && !view.dataset.side, two && view.dataset.side === "dx");
+      view.querySelectorAll(".digsw button, .digbar button").forEach((x) => x.classList.toggle("active", x.dataset.d === (tab === "digital" ? dig : desk ? "" : dig)));
       for (const [id, key] of [["ftxgo", "ftx"], ["sstvgo", "sstv"], ["cwgo", "cw"], ["rttygo", "rtty"], ["js8go", "js8"]]) {                 // the desktop layout's buttons
         const b = $(id), on = tab === "digital" && dig === key;
         b.textContent = on ? "Back to radio" : DIGITAL[key][0]; b.classList.toggle("active", on);
@@ -364,20 +566,38 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     };
     nav.replaceChildren(...tabs.map(([k, label]) => {
       const b = el(`<button data-t="${k}">${label}</button>`);
-      b.onclick = () => go(k);
+      if (remote && k === "menu") b.hidden = true;
+      // wide computers: the lit digital key closes the right-hand column again
+      b.onclick = () => (k.startsWith("dig:") ? (view.dataset.side === k.slice(4) ? go("radio") : go("digital", k.slice(4))) : go(k));
       return b;
     }));
     // the same switch twice: a thin row at the top of the Digital tab on phones, and in the radio bar (beside the radio's name) on tablets and computers; the stylesheet shows the right one
-    const swButtons = () => screens.map((k) => { const b = el(`<button type="button" class="led" data-d="${k}">${DIGITAL[k][0]}</button>`); b.onclick = () => go("digital", k); return b; });
+    const swButtons = () => screens.map((k) => {
+      const b = el(`<button type="button" class="led" data-d="${k}">${DIGITAL[k][0]}</button>`);
+      // wide computers: the open screen's key closes the right-hand column again
+      b.onclick = () => (view.dataset.side === k ? go("radio") : go("digital", k));
+      return b;
+    });
     sw?.append(...swButtons());
+    if (sw) {                                                           // computers: leave the digital screen, keep the radio
+      const off = el(`<button type="button" class="led deskonly" data-d="" title="Back to the radio">Radio</button>`);
+      off.onclick = () => go("radio");
+      sw.prepend(off);
+    }
+    if (sw) {                                                           // wide computers: the right-hand column when no digital screen is open
+      const idle = pane("digidle", "", "digidle");
+      idle.innerHTML = `<h3 class="blabel">Digital modes</h3><p>Pick a mode in the bar at the bottom: its screen opens here, with the radio still on the left.</p><p class="dim">Click the lit mode again to close it.</p>`;
+    }
+    if (remote) pane("dxc", "", "dxc");                                  // wide computers: the DX Cluster list (see liveShow)
     $("digbar").replaceChildren(...swButtons());
     $("digbar").hidden = !screens.length;
     for (const [id, key, ok] of [["ftxgo", "ftx", fxOk], ["sstvgo", "sstv", svOk], ["cwgo", "cw", cwOk], ["rttygo", "rtty", rtOk], ["js8go", "js8", j8Ok]]) {
       $(id).hidden = !ok;
       $(id).onclick = () => { if (ui.tab === "digital" && ui.dig === key) go("radio"); else go("digital", key); };
     }
-    $("menugo").hidden = !menuOk;
+    $("menugo").hidden = !menuOk || remote;
     $("menugo").onclick = () => { go(ui.tab === "menu" ? "radio" : "menu"); $("menugo").textContent = ui.tab === "menu" ? "Back to radio" : "Menu"; };
+    ui.go = go;
     go(ui.tab, ui.dig);
 
     $("adm").hidden = S.user.role !== "admin";
@@ -386,7 +606,11 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
 
     // Power off (admin, only when the radio profile supports it)
     const pb = $("pwr");
-    pb.hidden = !(c.features.power_off_cat && S.user.role === "admin");
+    pb.hidden = !(c.features.power_off_cat && S.user.role === "admin") || remote;     // phones and tablets: the power switch is in the radio's top line
+    if (remote) {                                                       // phones and tablets: this radio's name over the Settings buttons; as Radio Remote,
+      $("adm").hidden = true;                                           // no separate Admin button: Account opens the same window with the admin tabs
+      topbar.querySelector(".brand").textContent = `${c.model.name} · remote`;
+    }
     pb.onclick = () => { if (confirm("Switch the radio OFF? It cannot be switched on again from here.")) send("power_off", { confirm: true }); };
 
     // Keyboard: arrows tune (when no form control has focus), PageUp/PageDown = x10
@@ -399,6 +623,9 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
 
     repaint();
   }
+  // phones and tablets: turning a phone or resizing past the tablet width rebuilds the page for the new size
+  if (remote) addEventListener("rr-remote-layout", () => { if (S.caps && view.isConnected) build(); });
+  if (remote) addEventListener("rr-desk", () => { if (S.caps && view.isConnected && ui.go) ui.go(ui.tab, ui.dig); });     // across 1100 px: the same screens, only where the digital one is shown
 
   // --- chrome buttons
   $("logout").onclick = onLogout;
@@ -421,6 +648,7 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
     onAuthLost,
     onKicked: (why) => { const d = $("dot"); d.className = "dot bad"; d.title = d.ariaLabel = why || "Disconnected by administrator"; toast(d.title); view.classList.add("is-offline"); },
     onMessage: (m) => {
+      if (m.t === "scope") { ctx.fsEvent?.(m); return; }               // receive audio rows for the filter scale (tablets), ten a second
       if (m.t === "hello") {
         if (m.build && window.__loadedBuild && m.build !== window.__loadedBuild) $("updbar").hidden = false;   // an update was installed under this open page
         Object.assign(S, { caps: m.caps, user: m.user, safety: m.safety, state: m.state, ui: m.ui, audio: m.audio, conn: m.conn, lease: m.lease });
@@ -430,13 +658,8 @@ export function renderRadio(root, { onLogout, onAuthLost }) {
       } else if (m.t === "lease") {
         S.lease = m.d;
         paintLease();
-        if (!S.lease.pending || S.lease.holder?.conn !== S.conn) $("lreq").hidden = true;
-      } else if (m.t === "lease_request") {
-        showLeaseRequest(m.from, m.timeout_s);
-      } else if (m.t === "lease_taken") {
-        toast(`${m.by} took control (trusted user).`);
-      } else if (m.t === "lease_denied") {
-        toast(`${m.by} kept control.`);
+      } else if (m.t === "lease_request" || m.t === "lease_taken" || m.t === "lease_denied") {
+        /* control is always on: nothing to ask or tell */
       } else if (m.t === "safety") {
         S.safety = { ...S.safety, ...m.d };                  // the administrator switched transmitting on or off
         build();

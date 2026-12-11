@@ -9,6 +9,8 @@ const ROLES = ["viewer", "operator", "admin"];
 
 // Full-screen sheet: Account (everyone) + Users / Clients / Config / Diagnostics / Audit (admins).
 export function openSheet(root, { user, tab, sock }) {
+  // the phones and tablets page: the same pages (administration too), laid out compact as Radio Remote's remote page (remote.css)
+  const remote = document.documentElement.hasAttribute("data-remote");
   const admin = user.role === "admin";
   const tabs = [...(admin ? [["users", "Users"], ["clients", "Clients"], ["config", "Config"], ["diag", "Diagnostics"], ["audit", "Audit"]] : []), ["account", "Account"]];
   const sheet = el(`<div class="sheet" role="dialog" aria-label="Settings"><div class="sheetbox">
@@ -116,6 +118,13 @@ export function openSheet(root, { user, tab, sock }) {
             <label>COMP full-scale (raw 10-255)<input name="ui.meter_comp_full" type="number" min="10" max="255" value="${c.ui.meter_comp_full}" title="Raw compression value at which the radio's own meter is full"></label>
             <label>SWR warning at ratio (0 = off)<input name="ui.swr_warn" type="number" min="0" max="10" step="0.1" value="${c.ui.swr_warn}" title="While transmitting at or above this SWR the SWR bar turns red and a warning appears. Typical: 3"></label>
             <label>SWR raw value at 3:1 (10-255)<input name="ui.swr_raw_at_3" type="number" min="10" max="255" value="${c.ui.swr_raw_at_3}" title="Only for radios that report a raw SWR value (FT-991A): the raw reading at which the radio's own meter shows 3:1. The ratio is estimated on a straight line from 1:1. Provisional."></label></fieldset>
+          ${c.dxcluster ? `<fieldset id="cfg-dx"><legend>DX cluster (wide computers: DX Cluster key and the map's spots)</legend>
+            <label class="chk"><input name="dxcluster.enabled" type="checkbox" ${c.dxcluster.enabled ? "checked" : ""}> Connect to a DX cluster</label>
+            <label>Cluster server (host name)<input name="dxcluster.host" value="${esc(c.dxcluster.host)}" placeholder="dxc.ve7cc.net" required></label>
+            <label>Port<input name="dxcluster.port" type="number" min="1" max="65535" value="${c.dxcluster.port}"></label>
+            <label>Login callsign (empty = the FT8 callsign)<input name="dxcluster.callsign" value="${esc(c.dxcluster.callsign)}" maxlength="15"></label>
+            <label class="chk"><input name="dxcluster.same_continent" type="checkbox" ${c.dxcluster.same_continent ? "checked" : ""}> Only spots from spotters on my continent</label>
+            <label class="wide">Commands sent after login, one per line (filters, e.g. set/filter …)<textarea name="dxcluster.commands" rows="3" maxlength="500">${esc(c.dxcluster.commands || "")}</textarea></label></fieldset>` : ""}
           <button class="active" ${info.writable ? "" : "disabled"}>Save</button>
         </form>
         <div class="card2 pttcard"><h3>Transmitting (PTT)</h3>
@@ -392,6 +401,10 @@ export function openSheet(root, { user, tab, sock }) {
         <form id="disp" class="cfg"><fieldset><legend>Display: status lights in the VFO A header</legend>
           ${(() => { const on = getLights(); return LIGHTS.map(([k, label]) => `<label class="chk"><input type="checkbox" name="${k}" ${on[k] ? "checked" : ""}> ${label}</label>`).join(""); })()}
         </fieldset><p class="dim">Switch off the lights you do not need for a cleaner header. This applies to this device only.</p></form>`;
+      if (remote) {                                                   // the explanations become tooltips of their section (remote.css hides the lines)
+        const lg = body.querySelector("#disp legend"); if (lg) lg.textContent = "Status lights";
+        body.querySelectorAll("form + p.dim, form > p.dim").forEach((d) => { const fs = (d.closest("form") || d.previousElementSibling)?.querySelector("fieldset"); if (fs) fs.title = d.textContent.trim(); });
+      }
       body.querySelector("#look").onchange = (e) => { if (e.target.name === "skin") setSkin(e.target.value); if (e.target.name === "lines") setLines(e.target.value); };
       body.querySelector("#disp").onchange = (e) => { if (e.target.name) setLight(e.target.name, e.target.checked); };
       body.querySelector("#pw").onsubmit = guard(async (e) => {
@@ -402,11 +415,47 @@ export function openSheet(root, { user, tab, sock }) {
     },
   };
 
+  // From Radio Remote (r16), phones and tablets page only: the administration pages compact like Account: short field titles with the long text as a tooltip,
+  // the explanations as tooltips of their heading (remote.css hides the lines). Nothing a page does changes.
+  const SHORT = {
+    "radio.app_preset": "Set up the radio's menu on connect", "audio.input_device": "Capture device (radio -> Pi)",
+    "audio.output_device": "Playback device (Pi -> radio)", "safety.tx_warn": "Beep before TX timeout",
+    "safety.tx_warn_s": "Warn (s before)", "safety.control_request_timeout_s": "Control request (s)",
+    "safety.ptt_heartbeat_timeout_s": "PTT heartbeat (s)", "ui.tuning_steps_hz": "Tuning steps (Hz)",
+    "ui.meter_alc_full": "ALC full-scale", "ui.meter_comp_full": "COMP full-scale", "ui.swr_warn": "SWR warning (ratio)",
+    "ui.swr_raw_at_3": "SWR raw at 3:1",
+  };
+  const WIDE = ["audio.input_device", "audio.output_device", "ui.tuning_steps_hz", "radio.app_preset"];
+  const tip = (host, text) => { if (host && text && !host.title) host.title = text.replace(/\s+/g, " ").trim(); };
+  function tidy(name) {
+    body.classList.add("rtidy", "rtidy-" + name);
+    if (name === "users") {
+      const help = body.querySelector("#add ~ p.dim"); if (help) { tip(body.querySelector("h3"), help.textContent); help.classList.add("rhelp"); }
+      body.querySelectorAll("[data-reset]").forEach((b) => { b.title = "Reset password"; b.textContent = "Password"; });
+    }
+    if (name === "config") {
+      for (const [n, text] of Object.entries(SHORT)) {
+        const lab = body.querySelector(`#cfg [name="${n}"]`)?.closest("label"); if (!lab) continue;
+        const t = [...lab.childNodes].find((x) => x.nodeType === 3 && x.data.trim());
+        if (t) { tip(lab, lab.textContent); t.data = lab.querySelector("input[type=checkbox]") ? " " + text : text; }
+        lab.querySelector("small")?.remove();
+        if (WIDE.includes(n)) lab.classList.add("wide");
+      }
+      const meters = [...body.querySelectorAll("#cfg legend")].find((l) => l.textContent.startsWith("Meters")); if (meters) { tip(meters.parentElement, meters.textContent); meters.textContent = "Meters"; }
+      body.querySelectorAll(".card2").forEach((card) => {
+        const p = card.querySelector(":scope > h3 + p.dim:not([data-radeline])");
+        if (p && card.querySelector("h3").textContent === "Updates") { p.classList.add("rsmall"); return; }   // the only line of that card stays
+        if (p) { tip(card.querySelector("h3"), p.textContent); p.classList.add("rhelp"); }
+      });
+      body.querySelectorAll(".rigcard .chk .dim").forEach((d) => { tip(d.closest("label"), d.closest("label").textContent); d.remove(); });
+    }
+  }
   async function show(name) {
     current = name; clearInterval(timer);
     bar.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.t === name));
-    try { await views[name](); } catch (e) { body.innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
-    if (name === "diag" || name === "clients") timer = setInterval(() => current === name && views[name]().catch(() => {}), 3000);
+    body.className = "sheetbody";
+    try { await views[name](); if (remote) tidy(name); } catch (e) { body.innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
+    if (name === "diag" || name === "clients") timer = setInterval(() => current === name && views[name]().then(() => remote && tidy(name)).catch(() => {}), 3000);
   }
   bar.replaceChildren(...tabs.map(([k, label]) => { const b = el(`<button data-t="${k}">${label}</button>`); b.onclick = () => show(k); return b; }));
   show(tab);

@@ -1,5 +1,5 @@
 import { api } from "../api.js";
-import { el, pref } from "../util.js";
+import { el, pref, tabletMoves } from "../util.js";
 import { soundGuard } from "./digital-sound.js";
 import { createQsoPanel, pickCallsign } from "./qso-panel.js";
 import { createTxPower } from "./controls.js";
@@ -46,7 +46,7 @@ export function createRtty(host, ctx) {
     <h3 class="blabel">Received <span class="ftx-hb"><button type="button" class="ftx-clear" id="rt-copy" title="Copy the text">Copy</button><button type="button" class="ftx-clear" id="rt-clear" title="Clear the text (for everybody on this radio)">Clear</button></span></h3>
     <div class="cw-text" id="rt-text" role="log" aria-live="off" tabindex="0" aria-label="Decoded RTTY"></div>
     <section class="cw-send" id="rt-sendbox">
-      <h3 class="blabel">Send <span class="dim" id="rt-sendinfo"></span></h3>
+      <h3 class="blabel">Send <span class="dim helptext" id="rt-sendinfo"></span></h3>
       <p class="ftx-notice" id="rt-sendnote" hidden></p>
       <div class="row cw-ctl">
         <input id="rt-in" class="cw-in" maxlength="400" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type what to send, then Send (Enter)" aria-label="Text to send as RTTY">
@@ -72,7 +72,11 @@ export function createRtty(host, ctx) {
   </div>`);
   host.append(root);
   const $ = (id) => root.querySelector("#" + id);
-  const can = () => !viewer && S.lease.holder?.conn === S.conn;
+  tabletMoves([
+    [$("rt-pwr"), (n) => root.querySelector(".ftx-top > .ftx-timebox").before(n)],          // TX Power into the top row
+    [$("rt-copy").closest("h3"), (n) => $("rt-info").after(n)],                         // "Received" Copy / Clear at the end of the Baud row
+  ], signal);
+  const can = () => !viewer;                                   // control is always on: the server hands it to the page that acts
   const admin = S.user.role === "admin";
   const my = () => (info.settings.callsign || "").toUpperCase();
   const sound = soundGuard(ctx, "rttySound", $("rt-snd"));
@@ -164,7 +168,7 @@ export function createRtty(host, ctx) {
     if (st.mark) { c2.fillStyle = mk; c2.fillRect(xOf(st.mark) - 1, 0, 2, H); c2.fillStyle = sp; c2.fillRect(xOf(st.mark === st.lo ? st.hi : st.lo) - 1, 0, 2, H); }
   }
   cv.onclick = (e) => {
-    if (!can()) { toast("You need control of the radio: press Take control."); return; }
+    if (!can()) { toast("This account can only listen."); return; }
     const r = cv.getBoundingClientRect();
     setParams({ lo: Math.round((LO + ((e.clientX - r.left) / r.width) * (HI - LO)) / 5) * 5 });
   };
@@ -198,7 +202,7 @@ export function createRtty(host, ctx) {
   async function sendText() {
     const t = $("rt-in").value.trim();
     if (!t) return;
-    if (!can()) { toast("You need control of the radio to transmit: press Take control."); return; }
+    if (!can()) { toast("This account can only listen."); return; }
     try {
       const r = await send("rtty_send", { text: t });
       $("rt-in").value = "";

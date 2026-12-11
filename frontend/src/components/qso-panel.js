@@ -13,7 +13,7 @@ export function createQsoPanel(host, ctx, { mode, defaultRst = "599" }) {
   const viewer = S.user.role === "viewer";
   let rows = [], tOn = null, logging = false;
   const root = el(`<section class="qsop">
-    <h3 class="blabel">Log a contact <span class="dim" id="qp-hint"></span></h3>
+    <h3 class="blabel">Log a contact <span class="dim helptext" id="qp-hint"></span></h3>
     <div class="row qsop-form">
       <label>Call <input id="qp-call" class="qsop-call" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Callsign of the other station"></label>
       <label>RST sent <input id="qp-rs" class="qsop-rst" maxlength="4" autocomplete="off" aria-label="Report you sent"></label>
@@ -33,7 +33,7 @@ export function createQsoPanel(host, ctx, { mode, defaultRst = "599" }) {
   for (const n of root.querySelectorAll("[id^='qp-']")) n.id = pre + n.id.slice(3);
   host.append(root);
   const $ = (id) => root.querySelector("#" + pre + id.slice(3));
-  const can = () => !viewer && S.lease.holder?.conn === S.conn;
+  const can = () => !viewer;                                   // control is always on: the server hands it to the page that acts
   $("qp-rs").value = $("qp-rr").value = defaultRst;
   $("qp-hint").textContent = `Double-click a callsign in the text to fill it in. Logged as ${mode}.`;
   const call = () => $("qp-call").value.trim().toUpperCase();

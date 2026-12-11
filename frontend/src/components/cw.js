@@ -1,5 +1,5 @@
 import { api } from "../api.js";
-import { el, pref } from "../util.js";
+import { el, pref, tabletMoves } from "../util.js";
 import { soundGuard } from "./digital-sound.js";
 import { createQsoPanel, pickCallsign } from "./qso-panel.js";
 import { createTxPower } from "./controls.js";
@@ -44,7 +44,7 @@ export function createCw(host, ctx) {
     <h3 class="blabel">Received <span class="ftx-hb"><button type="button" class="ftx-clear" id="cw-copy" title="Copy the text">Copy</button><button type="button" class="ftx-clear" id="cw-clear" title="Clear the text (for everybody on this radio)">Clear</button></span></h3>
     <div class="cw-text" id="cw-text" role="log" aria-live="off" tabindex="0" aria-label="Decoded Morse"></div>
     <section class="cw-send" id="cw-sendbox" hidden>
-      <h3 class="blabel">Send <span class="dim" id="cw-sendinfo"></span></h3>
+      <h3 class="blabel">Send <span class="dim helptext" id="cw-sendinfo"></span></h3>
       <p class="ftx-notice" id="cw-sendnote" hidden></p>
       <div class="row cw-ctl">
         <input id="cw-in" class="cw-in" maxlength="400" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type what to send, then Send (Enter)" aria-label="Text to send as CW">
@@ -55,8 +55,8 @@ export function createCw(host, ctx) {
         <button type="button" data-m="call" title="Your callsign twice">My call</button>
         <button type="button" data-m="rst" title="599 599">599</button>
         <button type="button" data-m="73" title="73 and your callsign, SK">73</button>
-        <label>Keyer speed <input id="cw-ks" type="number" min="5" max="60" step="1" aria-label="The radio's keyer speed in words per minute"> WPM</label>
-        <label class="chk" id="cw-bkw"><input type="checkbox" id="cw-bk"> Break-in</label>
+        <span class="cw-keyer" id="cw-keyer"><label>Keyer speed <input id="cw-ks" type="number" min="5" max="60" step="1" aria-label="The radio's keyer speed in words per minute"> WPM</label>
+        <label class="chk" id="cw-bkw"><input type="checkbox" id="cw-bk"> Break-in</label></span>
         <span class="dim" id="cw-qinfo"></span>
       </div>
     </section>
@@ -69,7 +69,11 @@ export function createCw(host, ctx) {
   </div>`);
   host.append(root);
   const $ = (id) => root.querySelector("#" + id);
-  const can = () => !viewer && S.lease.holder?.conn === S.conn;
+  tabletMoves([
+    [$("cw-pwr"), (n) => root.querySelector(".ftx-top > .ftx-timebox").before(n)],          // TX Power into the top row
+    [$("cw-copy").closest("h3"), (n) => $("cw-info").after(n)],                         // "Received" Copy / Clear at the end of the Pitch row
+  ], signal);
+  const can = () => !viewer;                                   // control is always on: the server hands it to the page that acts
   const sound = soundGuard(ctx, "cwSound", $("cw-snd"));
   const my = () => (info.callsign || "").toUpperCase();
   const qso = createQsoPanel($("cw-log"), ctx, { mode: "CW", defaultRst: "599" });
@@ -124,9 +128,21 @@ export function createCw(host, ctx) {
     qso.update();
     pwr.update();
   }
+  // tablets (not computers): keyer speed and Break-in sit with Pitch / Speed, so the CQ / My call / 599 / 73 row holds keys only, as on
+  // the RTTY and JS8 screens; elsewhere they stay after the keys. Placed again when the layout changes (rotation, window size).
+  const placeKeyer = () => {
+    const h = document.documentElement, k = $("cw-keyer");
+    if (h.dataset.remote === "tablet" && (!h.hasAttribute("data-desk") || h.hasAttribute("data-desk2"))) $("cw-info").before(k);
+    else $("cw-qinfo").before(k);
+    k.hidden = $("cw-sendbox").hidden;
+  };
+  addEventListener("rr-remote-layout", placeKeyer, { signal });
+  addEventListener("rr-desk", placeKeyer, { signal });
+  placeKeyer();
   function paintSend() {
     const box = $("cw-sendbox"), s = S.state;
     box.hidden = !info.can_send || viewer;
+    $("cw-keyer").hidden = box.hidden;
     if (box.hidden) return;
     const busy = !!info.sending;
     $("cw-send").disabled = !can() || !$("cw-in").value.trim();
@@ -178,7 +194,7 @@ export function createCw(host, ctx) {
     if (hz) { const x = ((hz - LO) / (HI - LO)) * W; c2.fillStyle = mark; c2.fillRect(x - 1, 0, 2, H); }
   }
   cv.onclick = (e) => {
-    if (!can()) { toast("You need control of the radio: press Take control."); return; }
+    if (!can()) { toast("This account can only listen."); return; }
     const r = cv.getBoundingClientRect();
     const hz = Math.round((LO + ((e.clientX - r.left) / r.width) * (HI - LO)) / 10) * 10;
     setParams({ pitch: hz });
@@ -214,7 +230,7 @@ export function createCw(host, ctx) {
   async function sendText() {
     const t = $("cw-in").value.trim();
     if (!t) return;
-    if (!can()) { toast("You need control of the radio to transmit: press Take control."); return; }
+    if (!can()) { toast("This account can only listen."); return; }
     try {
       const r = await send("cw_send", { text: t });
       $("cw-in").value = "";

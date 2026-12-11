@@ -1,5 +1,5 @@
 import { api } from "../api.js";
-import { el, pref } from "../util.js";
+import { el, pref, tabletMoves } from "../util.js";
 import { soundGuard } from "./digital-sound.js";
 import { createQsoPanel, pickCallsign, CALL_RE } from "./qso-panel.js";
 import { createTxPower } from "./controls.js";
@@ -56,7 +56,7 @@ export function createJs8(host, ctx) {
       </section>
     </div>
     <section class="cw-send" id="j8-sendbox">
-      <h3 class="blabel">Send <span class="dim" id="j8-sendinfo"></span></h3>
+      <h3 class="blabel">Send <span class="dim helptext" id="j8-sendinfo"></span></h3>
       <p class="ftx-notice" id="j8-sendnote" hidden></p>
       <div class="row cw-ctl">
         <label>To <input id="j8-to" class="js8-to" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="callsign or @ALLCALL" aria-label="Station the message is for"></label>
@@ -84,7 +84,11 @@ export function createJs8(host, ctx) {
   </div>`);
   host.append(root);
   const $ = (id) => root.querySelector("#" + id);
-  const can = () => !viewer && S.lease.holder?.conn === S.conn;
+  tabletMoves([
+    [$("j8-pwr"), (n) => root.querySelector(".ftx-top > .ftx-timebox").before(n)],          // TX Power into the top row
+    [$("j8-clear"), (n) => $("j8-info").after(n)],                                        // Clear into the Speed row: both list titles the same height
+  ], signal);
+  const can = () => !viewer;                                   // control is always on: the server hands it to the page that acts
   const my = () => (info.settings.callsign || "").toUpperCase();
   const sound = soundGuard(ctx, "js8Sound", $("j8-snd"));
   const pwr = createTxPower($("j8-pwr"), ctx);
@@ -215,7 +219,7 @@ export function createJs8(host, ctx) {
   async function sendText(text) {
     const t = text.trim();
     if (!t) return false;
-    if (!can()) { toast("You need control of the radio to transmit: press Take control."); return false; }
+    if (!can()) { toast("This account can only listen."); return false; }
     try { await send("js8_send", { text: t }); return true; } catch (e) { toast(e.message); return false; }
   }
   const compose = () => { const to = $("j8-to").value.trim().toUpperCase(), m = $("j8-in").value.trim().toUpperCase(); return m ? (to ? `${to} ${m}` : m) : ""; };

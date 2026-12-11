@@ -20,13 +20,9 @@ The **microphone only works over HTTPS** (a secure address). Listening works eit
 
 ## 2. Who is in control
 
-Many people can watch at once, but **only one controls the radio**. The top bar shows your state:
-
-* **You have control** + *Release*: you are in charge. Press *Release* when you are done.
-* **Name has control. You are watching** + *Request control*: ask for it. The holder has 10 s to hand it over or keep it; if they
-  do not answer, control passes to you. **Trusted** users (set by the admin) take control immediately. An admin can force control
-  (*Force*), which also un-keys the transmitter.
-* Nobody can take control **while the radio is transmitting**.
+Control is always on: every operator or admin page can use the controls at any time, with no button to press. Whoever touches a
+control last is in charge of the radio. The one exception: **while someone is transmitting**, nobody else can change the radio
+or transmit until they release PTT. A *viewer* (listen-only) account can watch and listen but never control.
 
 ## 3. The screen
 

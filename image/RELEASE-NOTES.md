@@ -42,6 +42,18 @@ and goes back by itself if the new version does not start. Settings and accounts
 | `radio-remote-rade-linux-aarch64.tar.xz` | the optional RADE library (FreeDV neural modes V1 and V2) for a Raspberry Pi, installed with `install_rade.sh` (the PC build is `…-x86_64.tar.xz`) |
 | `SHA256SUMS` | checksums of all of the above |
 
+### What is new in 1.1.65
+
+- **Phones and tablets: a new look, taken from Radio Remote.** An arc S-meter (signal on receive, power on transmit, ALC inside), an ALC bar that holds its peak for 0.7 s, boxed labels, and one A/B key on the FT-991A. Tablets show the filter scale (passband, IF shift, notch and the live receive audio) under VFO-B, and each digital mode has its own key in the bottom bar. The FT8/FT4, SSTV, CW, RTTY and JS8 screens are tidied: long help text sits behind small (i) keys, and every key has the same size.
+- **Computers 1400 px and wider: radio and digital modes side by side.** The radio is on the left and the open digital screen on the right. With no digital screen open, a **live map** shows who hears whom (PSK Reporter) and the DX cluster's spots. A **DX Cluster** key lists the spots, and Settings opens in a pop-up window.
+- **Your own DX cluster.** *Admin > Config > DX cluster* sets the server, port, login callsign, a same-continent filter and the commands to send after login. Changes apply at once.
+- **Control is always on.** The Take / Request / Release control buttons are gone: an operator's page takes control when it acts. It never does while another page is transmitting, and listen-only accounts still cannot control the radio.
+- **REV (reverse) key for FM repeaters**, next to Squelch and Tone on every layout: it listens on the repeater input, and a second press goes back.
+- **FT8/FT4 decode colours** as in WSJT-X: CQ, a new country, grid or call (on any band or this one), calls to you and your own transmissions.
+- **FT-991A meters:** the ALC full scale is now 140, measured on a real radio, and the power reading uses a curve with a 50 W point.
+- **Fixes:** entering a digital screen switches off any other digital mode left running; an audio device set to "auto" now finds the radio's sound card; the arc S-meter redraws when the page comes back to the front.
+- **Security:** a review of these changes found no serious issues. The live map and DX cluster now ignore malformed or oversized data from the network instead of stopping or using up memory.
+
 ### What is new in 1.1.64
 
 - **FT-991A: the VFO's tone mode (CTCSS / DCS) is shown and can be switched off.** A tone squelch left on the VFO (from a memory channel, or set on the radio) keeps the radio silent for every signal without that tone: the meter shows a signal but nothing is heard. A **Tone** row under the mode buttons now shows the VFO's tone mode in FM, FM-N and DATA-FM, and in any mode while a tone is on; while ENC/DEC is on it turns red and has an **Off** button. Saving a memory channel with a tone now says so if the VFO's own tone could not be put back afterwards. Tested on a real FT-991A. Thanks to S50TOM for the report (issue #2).

@@ -28,7 +28,7 @@ export function createMenu(host, ctx) {
   </div>`);
   host.append(root);
   const $ = (id) => root.querySelector("#" + id);
-  const can = () => !viewer && S.lease.holder?.conn === S.conn;
+  const can = () => !viewer;                                   // control is always on: the server hands it to the page that acts
 
   const show = (it) => {
     if (it.raw == null) return "";
@@ -102,7 +102,7 @@ export function createMenu(host, ctx) {
     $("mn-bk").classList.toggle("disabled", false);
     const n = $("mn-note");
     n.hidden = can() || viewer;
-    n.textContent = "You are only looking: press Take control to change menu items.";
+    n.textContent = "This account can only listen: menu items cannot be changed.";
   }
   function absorb(items) {
     for (const it of items) {
