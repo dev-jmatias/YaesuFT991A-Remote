@@ -11,6 +11,9 @@ function view(ctx) {                                                // a slider 
   return pv && performance.now() < pv.until ? { ...st, [pv.name]: pv.value } : st;
 }
 
+// FM in all its forms: the FT-991A keeps CONTOUR and NOTCH stuck "on" there (see naWhy), so they are shown N/A and not drawn
+const isFm = (m) => /^(FM|C4FM|DATA-FM)/.test(m);
+
 // The strip under the VFO area: one button for each filter function the radio has (width, IF shift, contour, APF, notch, auto notch,
 // DNR, NB), lit while it is on, its setting under its name. A tap opens a small window above it with that function's switch and
 // setting; a function that is only a switch (auto notch) just switches. "More" opens all of the radio's Filters & DSP controls.
@@ -54,6 +57,9 @@ export function createFilterBar(host, ctx) {
     if (k === "width" && !(st.width_options || []).length) return `the radio reports no filter widths in ${m || "this mode"}`;
     if (k === "apf" && !m.startsWith("CW")) return "APF (the audio peak filter) works in CW only";
     if (fmam && (k === "shift" || k === "dnf" || k === "nr")) return `the radio does not allow ${k === "shift" ? "IF SHIFT" : k === "dnf" ? "DNF" : "DNR"} in ${m}`;
+    // r38 (bench, Jorge's FT-991A): in FM the radio reports CONTOUR and NOTCH as on (CO00 -> 1, BP00 -> 1) and will not switch
+    // them off (CO000000; is ignored, BP00000; answers '?;'); back in SSB they read off again. So in FM they are N/A as well.
+    if (isFm(m) && (k === "contour" || k === "notch")) return `the radio does not allow ${k === "contour" ? "CONTOUR" : "NOTCH"} to be changed in ${m}`;
     return "";
   };
   const isOn = (k) => { const st = view(ctx); return k === "width" ? !!st.narrow : k === "shift" ? !!+st.if_shift : !!st[FUNCS.find((f) => f[0] === k)[2]]; };
@@ -278,7 +284,8 @@ export function createFilterScale(host, ctx) {
     g.strokeStyle = pb ? "#5aa8ff" : "rgba(160,175,205,.6)"; g.lineWidth = 1.5;
     shape(); g.stroke();
     // contour: an amber dip in the top of the passband
-    if (st.contour) {
+    const fm = isFm(m);
+    if (st.contour && !fm) {
       const cx = x(+st.contour_freq || 1500), w2 = 8;
       g.fillStyle = "rgba(10,14,24,.85)";
       g.beginPath(); g.moveTo(cx - w2, top + 2); g.quadraticCurveTo(cx, top + 20, cx + w2, top + 2); g.closePath(); g.fill();
@@ -286,7 +293,7 @@ export function createFilterScale(host, ctx) {
       g.beginPath(); g.moveTo(cx - w2, top + 3); g.quadraticCurveTo(cx, top + 20, cx + w2, top + 3); g.stroke();
     }
     // manual notch: a narrow red cut down to the base line
-    if (st.notch) {
+    if (st.notch && !fm) {
       const nx = Math.round(x(+st.notch_freq || 1500)) + .5;
       g.fillStyle = "rgba(10,14,24,.9)"; g.fillRect(nx - 2.5, top, 5, base - top);
       g.strokeStyle = "#ff4d5e"; g.lineWidth = 1.6;
@@ -296,7 +303,7 @@ export function createFilterScale(host, ctx) {
     const cx = Math.round(x(c0));
     g.fillStyle = "#ff2a2a"; g.fillRect(cx - 1, 0, 2, base);
     const s2 = +st.if_shift || 0;
-    read.textContent = `${pb ? `Passband ${Math.round(pb[0])} to ${Math.round(pb[1])} Hz` : "No adjustable passband in this mode"}, IF shift ${s2 > 0 ? "+" : ""}${s2} Hz, notch ${st.notch ? `${st.notch_freq} Hz` : "off"}, contour ${st.contour ? `${st.contour_freq} Hz` : "off"}`;
+    read.textContent = `${pb ? `Passband ${Math.round(pb[0])} to ${Math.round(pb[1])} Hz` : "No adjustable passband in this mode"}, IF shift ${s2 > 0 ? "+" : ""}${s2} Hz, notch ${st.notch && !fm ? `${st.notch_freq} Hz` : "off"}, contour ${st.contour && !fm ? `${st.contour_freq} Hz` : "off"}`;
     box.setAttribute("aria-label", `Receive filter. ${read.textContent}. Opens the filter controls.`);
   }
   new ResizeObserver(() => { sig = ""; draw(); }).observe(cv);

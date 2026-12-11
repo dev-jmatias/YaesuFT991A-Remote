@@ -174,6 +174,7 @@ export function createFilters(host, ctx) {
   const tabs = el(`<div class="subtabs" role="tablist" aria-label="Filter and DSP groups"></div>`);
   root.append(tabs);
   // an on/off button sits on the same row as its adjustment bar
+  const FM_LOCKED = new Set(["contour", "contour_freq", "notch", "notch_freq"]);
   const PAIR = { nr: "nr_level", nb: "nb_level", notch: "notch_freq", contour: "contour_freq", processor: "processor_level", monitor: "monitor_level" };
   const fmt = (s, v) => (s.unit && s.name !== "clarifier_hz" ? `${v} ${s.unit}` : s.name === "clarifier_hz" ? `${v > 0 ? "+" : ""}${v} Hz` : `${v}`);
 
@@ -258,9 +259,15 @@ export function createFilters(host, ctx) {
   const api = {
     update() {
       const st = ctx.S.state;
+      // r38: in FM the FT-991A reports CONTOUR and NOTCH as on and refuses to switch them off (bench-tested), so here they are
+      // greyed out and unlit, as on the filter bar
+      const fmLock = /^(FM|C4FM|DATA-FM)/.test(String(st.mode || "").toUpperCase());
       for (const w of root.querySelectorAll("[data-c]")) {
         const n = w.dataset.c, val = st[keyOf(n)], spec = controls.find((x) => x.name === n);
-        if (w.tagName === "BUTTON") w.classList.toggle("on", !!val);
+        const locked = fmLock && FM_LOCKED.has(n);
+        const ctl = w.tagName === "BUTTON" ? w : w.querySelector("input");
+        if (ctl && FM_LOCKED.has(n)) { ctl.disabled = locked; ctl.title = locked ? `The radio does not allow ${spec.label} to be changed in ${st.mode}` : ""; }
+        if (w.tagName === "BUTTON") w.classList.toggle("on", !!val && !locked);
         else if (spec.kind === "int") {
           const inp = w.querySelector("input");
           if (document.activeElement !== inp && val !== undefined) { inp.value = val; w.querySelector("[data-v]").textContent = fmt(spec, val); }

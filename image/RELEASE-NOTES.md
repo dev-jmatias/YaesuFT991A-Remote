@@ -42,6 +42,11 @@ and goes back by itself if the new version does not start. Settings and accounts
 | `radio-remote-rade-linux-aarch64.tar.xz` | the optional RADE library (FreeDV neural modes V1 and V2) for a Raspberry Pi, installed with `install_rade.sh` (the PC build is `…-x86_64.tar.xz`) |
 | `SHA256SUMS` | checksums of all of the above |
 
+### What is new in 1.1.67
+
+- **FT-991A in FM: Contour and Notch show N/A.** The radio keeps both switched on in FM and refuses to turn them off, so the filter bar dims them and explains why on tap, the filter scale no longer draws them, and the Filters & DSP window greys out their controls while in FM.
+- **Live map: cleaner zoom and centre buttons.** The + / - and centre buttons have a transparent background with a light blue tint on hover, instead of white boxes.
+
 ### What is new in 1.1.66
 
 - **Memory mode: channel up and down keys side by side.** On phones and tablets, Mem, Back to VFO and the channel up and down keys now sit on one line, with up and down sharing one key's width.
