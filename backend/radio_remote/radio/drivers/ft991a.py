@@ -15,7 +15,6 @@ from .. import controls
 from ..bands import band_for
 from ..base import Capabilities, RadioDriver, RadioError
 from ..cat import frame
-from ..cat import ft991a_controls as fc
 from ..cat.proto import calibrate_meters, proto_for
 from ..cat.client import (PRIO_METER, PRIO_POLL, PRIO_PTT, PRIO_USER, CatClient, CatError, CatRejected,
                           CatTimeout)
