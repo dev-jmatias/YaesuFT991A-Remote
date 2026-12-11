@@ -1164,6 +1164,16 @@ html[data-desk2][data-remote=tablet] .app.app[data-tab=radio]:is(:not([data-side
 .lm-map .leaflet-control-attribution { background: rgba(8, 9, 11, .7); color: #8a93a0; font-size: .62rem; }
 .lm-map .leaflet-control-attribution a { color: #a9b3c1; }
 .lm-map .leaflet-bar a { background: #15181d; color: #d7dde6; border-color: #2a2f37; }
+/* Jorge, 11 Dec 2026: + / - and the centre button sit on the map with no background (no white on hover); a dark halo keeps the symbols readable */
+.lm-map.leaflet-container .leaflet-bar { background: transparent; box-shadow: none; border: 1px solid rgba(215, 221, 230, .22); }
+.lm-map.leaflet-container .leaflet-bar a,
+.lm-map.leaflet-container .leaflet-bar a:hover,
+.lm-map.leaflet-container .leaflet-bar a:focus,
+.lm-map.leaflet-container .leaflet-bar a.leaflet-disabled { background: transparent; border-color: rgba(215, 221, 230, .14); color: #e6ebf2;
+  text-shadow: 0 0 3px #000, 0 1px 2px #000; transition: background-color .12s, color .12s; }
+.lm-map.leaflet-container .leaflet-bar a:hover,
+.lm-map.leaflet-container .leaflet-bar a:focus-visible { background: rgba(120, 170, 230, .16); color: #fff; }
+.lm-map.leaflet-container .leaflet-bar a.leaflet-disabled { color: rgba(215, 221, 230, .35); }
 .lm-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; background: rgba(8, 9, 11, .75); border: 1px solid #2a2f37; border-radius: 6px; padding: 4px 8px; color: #d7dde6; max-width: 60vw; }
 .lm-legend:empty { display: none; }
 .lm-legend i { background: var(--c); display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
