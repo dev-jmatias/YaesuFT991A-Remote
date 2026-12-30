@@ -1076,9 +1076,6 @@ html[data-desk2][data-remote=tablet] .app[data-tab=radio][data-side=rtty] [data-
 html[data-desk2][data-remote=tablet] .app[data-tab=radio][data-side=js8] [data-pane=js8] { display: block !important; }
 html[data-desk2][data-remote=tablet] .app[data-tab=radio] :is([data-pane=freedv], [data-pane=ftx], [data-pane=sstv], [data-pane=cw], [data-pane=rtty], [data-pane=js8]) {
   grid-area: dig !important; box-sizing: border-box; height: var(--desk2-h); margin: 0 !important; overflow-y: auto; min-width: 0; }
-/* no waterfall on this layout: FT8/FT4 without its waterfall and its Hz scale (the TX audio frequency is typed in its box) */
-html[data-desk2] [data-pane=ftx] :is(.ftx-wfwrap, .ftx-scale) { display: none !important; }
-html[data-desk2] [data-pane=ftx] .ftx-wfbar .helptext { display: none; }
 /* wide computers: the Squelch / Tone boxes only when they are in use (FM), so the frequency box keeps its height on short windows */
 html[data-desk2][data-remote=tablet] .remote-bmf .remote-sq > .arow[hidden] { display: none !important; }
 /* wide computers (Jorge, 10 Dec 2026: "on ft8/ft4 remove frequency as we have it on side of the screens and this can be on all digital
